@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Twinkling Treats — handcrafted eggless cakes, brownies, cookies and chocolates in Pune.">
+  <meta name="theme-color" content="#fffaf6">
+  <title>Twinkling Treats | Every Moment Deserves a Treat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="announcement">EGGLESS GOODNESS · HANDCRAFTED IN PUNE · MADE FRESH TO ORDER</div>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="Twinkling Treats home">
+      <span class="brand-name">twinkling treats</span><span class="brand-tag">BAKED WITH LOVE</span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <nav class="nav-links" id="navLinks">
+      <a href="#home">Home</a><a href="#story">Our Story</a><a href="#products">Shop</a>
+      <a href="#catalogue">Catalogue</a><a href="#reviews">Love Notes</a><a href="#contact">Contact</a>
+    </nav>
+    <button class="bag-button" id="openBag" aria-label="Open shopping bag">Your Bag <span id="bagCount">0</span></button>
+  </header>
+
+  <main>
+    <section class="hero section-shell" id="home">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="sparkle">✦</span> A little sweetness. A little magic.</p>
+        <h1>Every moment<br>deserves <em>a treat.</em></h1>
+        <p class="hero-lead">Beautifully handcrafted eggless cakes and treats for celebrations, gifting and the everyday moments that make life special.</p>
+        <div class="hero-actions">
+          <a class="button button-dark" href="#products">Explore the collection <span>↗</span></a>
+          <a class="text-link" href="#custom-order">Create your cake <span>↗</span></a>
+        </div>
+        <div class="hero-trust"><span>✦ 100% eggless</span><span>✦ Made to order</span><span>✦ Made with care</span></div>
+      </div>
+      <div class="hero-visual" role="img" aria-label="Illustration of a pastel celebration cake">
+        <div class="hero-sun"></div><div class="hero-label label-one">A sweet<br>little moment</div>
+        <div class="hero-cake">
+          <div class="cake-candle"></div><div class="cake-top"></div><div class="cake-layer"></div>
+          <div class="cake-icing"></div><div class="cake-plate"></div>
+          <span class="cake-flower flower-a">✿</span><span class="cake-flower flower-b">✦</span>
+        </div>
+        <div class="hero-label label-two">Handmade<br>with ♡</div>
+        <span class="hero-star star-a">✦</span><span class="hero-star star-b">✧</span>
+      </div>
+    </section>
+
+    <section class="brand-values">
+      <div><span>01</span><p>Thoughtfully made</p></div><i></i><div><span>02</span><p>Eggless always</p></div><i></i><div><span>03</span><p>Made for your moments</p></div><i></i><div><span>04</span><p>Proudly from Pune</p></div>
+    </section>
+
+    <section class="story section-shell" id="story">
+      <div class="story-art"><div class="story-frame"><span class="story-heart">♡</span><p>THE ART OF<br>HOMEMADE HAPPINESS</p><span class="story-flower">✿</span></div></div>
+      <div class="story-copy"><p class="eyebrow">A little about us</p><h2>Not just a dessert.<br><em>A little memory.</em></h2>
+        <p>Welcome to Twinkling Treats, where every creation begins with imagination and a whole lot of love. We make handcrafted eggless treats that bring people together and make celebrations feel even more special.</p>
+        <p>From custom celebration cakes to everyday bakes and thoughtful gifting boxes, every order receives personal attention — right down to the finishing touches.</p>
+        <a class="text-link" href="#contact">Get to know us <span>↗</span></a>
+      </div>
+    </section>
+
+    <section class="shop-section" id="products">
+      <div class="section-shell">
+        <div class="section-heading"><p class="eyebrow">The good stuff</p><h2>A collection of <em>little joys.</em></h2><p>Find your favourite, explore the details and add a little sweetness to your bag.</p></div>
+        <div class="filter-bar" id="productFilters" aria-label="Filter products">
+          <button class="filter-chip active" data-filter="All">All treats</button>
+          <button class="filter-chip" data-filter="Cakes">Cakes</button>
+          <button class="filter-chip" data-filter="Brownies">Brownies</button>
+          <button class="filter-chip" data-filter="Cookies">Cookies</button>
+          <button class="filter-chip" data-filter="Chocolates">Chocolates</button>
+        </div>
+        <div class="product-grid" id="productGrid"></div>
+        <p class="price-note">All treats are made to order. Select a product to enquire about flavours, sizes and current pricing.</p>
+      </div>
+    </section>
+
+    <section class="custom-section" id="custom-order">
+      <div class="section-shell custom-layout">
+        <div class="custom-intro"><p class="eyebrow">Made just for you</p><h2>Your idea.<br><em>Our little magic.</em></h2><p>Design a celebration cake that feels like yours. Share your preferences and we'll follow up to discuss the details and confirm pricing.</p>
+          <div class="custom-perks"><span>♡ Personalised designs</span><span>♡ Eggless flavours</span><span>♡ Made to order</span></div>
+        </div>
+        <form class="custom-form" id="customCakeForm">
+          <div class="form-heading"><span>01 / 02</span><h3>Let's create your cake</h3></div>
+          <div class="form-grid">
+            <label>Your name<input name="name" required placeholder="Your name"></label>
+            <label>Occasion<select name="occasion" required><option value="">Choose occasion</option><option>Birthday</option><option>Anniversary</option><option>Baby shower</option><option>Wedding</option><option>Corporate celebration</option><option>Other</option></select></label>
+            <label>Flavour preference<select name="flavour"><option value="">Help me choose</option><option>Chocolate truffle</option><option>Pistachio</option><option>Mocha</option><option>Rasmalai</option><option>Custom flavour</option></select></label>
+            <label>Cake weight<select name="weight"><option value="">Select weight</option><option>Half kg</option><option>1 kg</option><option>1.5 kg</option><option>2 kg</option><option>Above 2 kg</option><option>Not sure yet</option></select></label>
+            <label class="full-field">Preferred date<input name="date" type="date" id="cakeDate"></label>
+            <label class="full-field">Theme / design / other details<textarea name="details" rows="3" placeholder="Tell us about colours, theme, inspiration or delivery requirements..."></textarea></label>
+          </div>
+          <button class="button button-dark full-button" type="submit">Send cake enquiry via WhatsApp <span>↗</span></button>
+          <small class="form-disclaimer">This enquiry is not a confirmed booking. We'll contact you to confirm availability and pricing.</small>
+        </form>
+      </div>
+    </section>
+
+    <section class="catalogue-section" id="catalogue">
+      <div class="section-shell">
+        <div class="section-heading"><p class="eyebrow">A little something to browse</p><h2>Find the perfect <em>treat.</em></h2><p>Explore our collections or save a printable catalogue to discuss your order.</p></div>
+        <div class="catalogue-grid">
+          <article class="catalogue-card"><div class="catalogue-icon">🎂</div><h3>Celebration Cakes</h3><p>Classic flavours, custom themes and cakes for your biggest moments.</p><a href="#products">Explore cakes ↗</a></article>
+          <article class="catalogue-card"><div class="catalogue-icon">🍪</div><h3>Brownies & Cookies</h3><p>Rich brownies, crisp cookies and everyday favourites.</p><a href="#products">Explore treats ↗</a></article>
+          <article class="catalogue-card"><div class="catalogue-icon">🎁</div><h3>Chocolates & Gifting</h3><p>Handcrafted chocolate bites and thoughtful gift selections.</p><a href="#contact">Enquire about gifting ↗</a></article>
+        </div>
+        <div class="catalogue-download"><div><strong>Want to keep our collection handy?</strong><span>Open a print-friendly catalogue you can save as PDF.</span></div><a class="button button-outline" href="catalogue.html" target="_blank" rel="noopener">View catalogue <span>↗</span></a></div>
+      </div>
+    </section>
+
+    <section class="reviews-section" id="reviews">
+      <div class="section-shell"><div class="section-heading"><p class="eyebrow">Kind words</p><h2>A little love from <em>our customers.</em></h2><p>Replace these sample reviews with genuine customer feedback before publishing.</p></div>
+        <div class="review-carousel"><button class="round-arrow" id="prevReview" aria-label="Previous testimonial">←</button><article class="review-card" aria-live="polite"><div class="review-stars">★★★★★</div><blockquote id="reviewQuote"></blockquote><p id="reviewAuthor"></p></article><button class="round-arrow" id="nextReview" aria-label="Next testimonial">→</button></div>
+        <div class="review-dots" id="reviewDots"></div>
+      </div>
+    </section>
+
+    <section class="instagram-section section-shell">
+      <div><p class="eyebrow">A peek behind the sweetness</p><h2>Follow our <em>little world.</em></h2><p>New bakes, custom creations and behind-the-scenes moments.</p></div>
+      <a class="button button-outline" id="instagramLink" href="#" target="_blank" rel="noopener">Visit Instagram <span>↗</span></a>
+      <div class="insta-tiles" aria-label="Instagram gallery placeholders"><div>🎂<small>Celebration cakes</small></div><div>🍫<small>Chocolate moments</small></div><div>🍪<small>Freshly baked</small></div><div>🎁<small>Made for gifting</small></div></div>
+    </section>
+
+    <section class="careers-section"><div class="section-shell careers-layout"><div><p class="eyebrow">Grow with us</p><h2>Love making people smile?</h2><p>We'd love to hear from passionate bakers, decorators and creative collaborators.</p></div><button class="button button-outline" id="careerButton">Enquire about opportunities ↗</button></div></section>
+
+    <section class="contact-section" id="contact"><div class="section-shell contact-layout">
+      <div class="contact-copy"><p class="eyebrow">Let's connect</p><h2>Let's make your<br><em>day delicious.</em></h2><p>Have a question, order idea or gifting requirement? Send us a message and we'll be happy to help.</p>
+        <div class="contact-details"><p><strong>Find us</strong><br>Pune, Maharashtra, India</p><p><strong>Instagram</strong><br><a id="contactInstagram" href="#" target="_blank" rel="noopener">@YOUR_INSTAGRAM_HANDLE ↗</a></p><p><strong>Orders</strong><br>WhatsApp enquiries</p></div>
+      </div>
+      <form class="contact-form" id="contactForm"><label>Your name<input name="name" required placeholder="Your name"></label><label>Email or phone<input name="contact" required placeholder="How can we reach you?"></label><label>I'm enquiring about<select name="topic"><option>Placing an order</option><option>Product catalogue</option><option>Bulk / corporate gifting</option><option>Career / collaboration</option><option>Something else</option></select></label><label>Your message<textarea name="message" rows="4" required placeholder="Tell us a little more..."></textarea></label><button class="button button-dark" type="submit">Send enquiry <span>↗</span></button></form>
+    </div></section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#home"><span class="brand-name">twinkling treats</span><span class="brand-tag">BAKED WITH LOVE</span></a><p>HANDCRAFTED WITH LOVE · PUNE, INDIA</p><p>© <span id="year"></span> Twinkling Treats. All rights reserved.</p></footer>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="bag-drawer" id="bagDrawer" aria-label="Shopping bag" aria-hidden="true">
+    <div class="drawer-header"><div><p class="eyebrow">Your selection</p><h2>Your bag</h2></div><button id="closeBag" aria-label="Close bag">×</button></div>
+    <div class="bag-items" id="bagItems"></div>
+    <div class="drawer-footer"><p id="bagSummary">Your bag is waiting for something sweet.</p><button class="button button-dark full-button" id="checkoutButton">Enquire via WhatsApp ↗</button><small>Prices and availability will be confirmed before your order is accepted.</small></div>
+  </aside>
+
+  <dialog class="product-dialog" id="productDialog">
+    <button class="dialog-close" id="closeProductDialog" aria-label="Close product details">×</button>
+    <div class="dialog-art" id="dialogArt"></div><div class="dialog-copy"><p class="eyebrow" id="dialogCategory"></p><h2 id="dialogName"></h2><p id="dialogDescription"></p><p class="dialog-price">Price and size options available on enquiry.</p><button class="button button-dark" id="dialogAdd">Add to bag <span>＋</span></button></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <a class="whatsapp-float" id="whatsappFloat" href="#contact" aria-label="Contact Twinkling Treats on WhatsApp">✆</a>
+</body>
+</html>

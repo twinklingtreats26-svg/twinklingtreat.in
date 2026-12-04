@@ -1,0 +1,229 @@
+// Twinkling Treats D2 — frontend interactions.
+// Configure the WhatsApp number and Instagram profile before publishing.
+const BUSINESS_WHATSAPP = "917709546605"; // Example: 919876543210 (country code + number, digits only)
+const INSTAGRAM_URL = "https://www.instagram.com/twinklingtreats.official/";
+
+const products = [
+  {id:1,name:"Chocolate Truffle Cake",category:"Cakes",emoji:"🎂",description:"A rich, chocolatey celebration favourite. Available in multiple sizes.",tag:"Bestseller"},
+  {id:2,name:"Pistachio Cake",category:"Cakes",emoji:"🍰",description:"A delicate nutty treat for celebrations and special moments.",tag:"Customer favourite"},
+  {id:3,name:"Mocha Cake",category:"Cakes",emoji:"🧁",description:"A smooth coffee and chocolate combination for grown-up cravings.",tag:""},
+  {id:4,name:"Rasmalai Cake",category:"Cakes",emoji:"🍥",description:"A festive fusion of creamy, fragrant flavours.",tag:"Special"},
+  {id:5,name:"Fudgy Chocolate Brownie",category:"Brownies",emoji:"🍫",description:"Deep cocoa flavour with a soft, fudgy centre.",tag:"Rich & fudgy"},
+  {id:6,name:"Classic Walnut Brownie",category:"Brownies",emoji:"🟫",description:"A chocolate bite with a little crunch.",tag:""},
+  {id:7,name:"Ragi Crunch Cookies",category:"Cookies",emoji:"🥠",description:"A crisp tea-time companion with a wholesome twist.",tag:"Tea-time"},
+  {id:8,name:"Choco Chip Cookies",category:"Cookies",emoji:"🍪",description:"Golden, buttery cookies dotted with chocolate.",tag:""},
+  {id:9,name:"Handcrafted Chocolates",category:"Chocolates",emoji:"🍬",description:"Little handmade bites, lovely for gifting.",tag:"Gift idea"}
+];
+
+const reviews = [
+  {quote:"The cake was beautiful, fresh and absolutely delicious. Everyone loved it!",author:"A happy customer"},
+  {quote:"Such lovely presentation and attention to detail. Will definitely order again.",author:"A happy customer"},
+  {quote:"A perfect treat for our celebration. You can feel the care in every bite.",author:"A happy customer"}
+];
+
+let bag = [];
+let activeReview = 0;
+let selectedProductId = null;
+let toastTimer;
+const $ = (selector, root=document) => root.querySelector(selector);
+const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
+
+function showToast(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+}
+function whatsappConfigured() {
+  return /^\d{10,15}$/.test(BUSINESS_WHATSAPP);
+}
+function sendWhatsApp(message) {
+  if (!whatsappConfigured()) {
+    showToast("Add your WhatsApp number in script.js before using enquiries.");
+    return;
+  }
+  window.open(`https://wa.me/${BUSINESS_WHATSAPP}?text=${encodeURIComponent(message)}`, "_blank", "noopener");
+}
+function renderProducts(filter="All") {
+  const shown = filter === "All" ? products : products.filter(product => product.category === filter);
+  $("#productGrid").innerHTML = shown.map(product => `
+    <article class="product-card">
+      <button class="product-art" type="button" data-details="${product.id}" aria-label="View ${product.name} details">
+        <span>${product.emoji}</span>${product.tag ? `<small>${product.tag}</small>` : ""}
+      </button>
+      <div class="product-info">
+        <h3>${product.name}</h3><p>${product.description}</p>
+        <div class="product-actions"><span class="price-enquiry">Price on enquiry</span>
+          <button class="small-button" type="button" data-add="${product.id}">Add to bag +</button>
+        </div>
+      </div>
+    </article>`).join("");
+}
+function openProductDetails(id) {
+  const product = products.find(item => item.id === Number(id));
+  if (!product) return;
+  selectedProductId = product.id;
+  $("#dialogArt").textContent = product.emoji;
+  $("#dialogCategory").textContent = product.category;
+  $("#dialogName").textContent = product.name;
+  $("#dialogDescription").textContent = product.description;
+  $("#productDialog").showModal();
+}
+function addToBag(id) {
+  const product = products.find(item => item.id === Number(id));
+  if (!product) return;
+  const existing = bag.find(item => item.id === product.id);
+  if (existing) existing.quantity += 1;
+  else bag.push({...product, quantity:1});
+  renderBag();
+  showToast(`${product.name} added to your bag.`);
+}
+function updateQuantity(id, delta) {
+  const item = bag.find(product => product.id === Number(id));
+  if (!item) return;
+  item.quantity += delta;
+  if (item.quantity <= 0) bag = bag.filter(product => product.id !== Number(id));
+  renderBag();
+}
+function renderBag() {
+  const count = bag.reduce((sum,item) => sum + item.quantity, 0);
+  $("#bagCount").textContent = count;
+  if (!bag.length) {
+    $("#bagItems").innerHTML = '<p class="bag-empty">Your bag is waiting for something sweet. Add a treat to get started ♡</p>';
+    $("#bagSummary").textContent = "Your bag is waiting for something sweet.";
+    $("#checkoutButton").disabled = true;
+    $("#checkoutButton").style.opacity = ".5";
+    return;
+  }
+  $("#bagItems").innerHTML = bag.map(item => `
+    <div class="bag-line"><div class="bag-emoji">${item.emoji}</div>
+      <div><h4>${item.name}</h4><small>Price confirmed on enquiry</small>
+        <div class="quantity"><button type="button" data-quantity="${item.id}" data-delta="-1" aria-label="Decrease ${item.name}">−</button>
+        <span>${item.quantity}</span><button type="button" data-quantity="${item.id}" data-delta="1" aria-label="Increase ${item.name}">+</button></div>
+      </div><button class="remove-item" type="button" data-remove="${item.id}">Remove</button>
+    </div>`).join("");
+  $("#bagSummary").textContent = `${count} item(s) selected · We'll confirm pricing and availability with you.`;
+  $("#checkoutButton").disabled = false;
+  $("#checkoutButton").style.opacity = "1";
+}
+function openBag() {
+  $("#bagDrawer").classList.add("open");
+  $("#drawerBackdrop").classList.add("show");
+  $("#bagDrawer").setAttribute("aria-hidden","false");
+}
+function closeBag() {
+  $("#bagDrawer").classList.remove("open");
+  $("#drawerBackdrop").classList.remove("show");
+  $("#bagDrawer").setAttribute("aria-hidden","true");
+}
+function formValues(form) {
+  return Object.fromEntries(new FormData(form).entries());
+}
+
+$("#productFilters").addEventListener("click", event => {
+  const button = event.target.closest("[data-filter]");
+  if (!button) return;
+  $$(".filter-chip").forEach(chip => chip.classList.toggle("active", chip === button));
+  renderProducts(button.dataset.filter);
+});
+$("#productGrid").addEventListener("click", event => {
+  const addButton = event.target.closest("[data-add]");
+  const detailButton = event.target.closest("[data-details]");
+  if (addButton) addToBag(addButton.dataset.add);
+  if (detailButton) openProductDetails(detailButton.dataset.details);
+});
+$("#closeProductDialog").addEventListener("click", () => $("#productDialog").close());
+$("#productDialog").addEventListener("click", event => {
+  if (event.target === $("#productDialog")) $("#productDialog").close();
+});
+$("#dialogAdd").addEventListener("click", () => {
+  if (selectedProductId !== null) addToBag(selectedProductId);
+  $("#productDialog").close();
+});
+
+$("#openBag").addEventListener("click", openBag);
+$("#closeBag").addEventListener("click", closeBag);
+$("#drawerBackdrop").addEventListener("click", closeBag);
+$("#bagItems").addEventListener("click", event => {
+  const quantityButton = event.target.closest("[data-quantity]");
+  const removeButton = event.target.closest("[data-remove]");
+  if (quantityButton) updateQuantity(quantityButton.dataset.quantity, Number(quantityButton.dataset.delta));
+  if (removeButton) {
+    bag = bag.filter(item => item.id !== Number(removeButton.dataset.remove));
+    renderBag();
+  }
+});
+$("#checkoutButton").addEventListener("click", () => {
+  if (!bag.length) return;
+  const lines = bag.map(item => `• ${item.name} × ${item.quantity}`).join("\n");
+  sendWhatsApp(`Hello Twinkling Treats! I'd like to enquire about an order:\n\n${lines}\n\nPlease share the pricing and availability. Thank you!`);
+});
+
+$("#customCakeForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const data = formValues(event.currentTarget);
+  const message = `Hello Twinkling Treats! I'd like to enquire about a custom cake.\n\nName: ${data.name}\nOccasion: ${data.occasion}\nFlavour: ${data.flavour || "Help me choose"}\nWeight: ${data.weight || "Not decided"}\nPreferred date: ${data.date || "To discuss"}\nDesign / details: ${data.details || "To discuss"}\n\nPlease contact me to confirm availability and pricing.`;
+  sendWhatsApp(message);
+});
+$("#contactForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const data = formValues(event.currentTarget);
+  sendWhatsApp(`Hello Twinkling Treats! Website enquiry:\n\nName: ${data.name}\nContact: ${data.contact}\nTopic: ${data.topic}\nMessage: ${data.message}`);
+});
+$("#careerButton").addEventListener("click", () => sendWhatsApp("Hello Twinkling Treats! I am interested in career or collaboration opportunities. Please share more details."));
+
+function renderReview() {
+  const review = reviews[activeReview];
+  $("#reviewQuote").textContent = `“${review.quote}”`;
+  $("#reviewAuthor").textContent = `— ${review.author}`;
+  $("#reviewDots").innerHTML = reviews.map((_,index) =>
+    `<button type="button" data-review="${index}" class="${index === activeReview ? "active" : ""}" aria-label="Show testimonial ${index+1}"></button>`
+  ).join("");
+}
+function moveReview(direction) {
+  activeReview = (activeReview + direction + reviews.length) % reviews.length;
+  renderReview();
+}
+$("#prevReview").addEventListener("click", () => moveReview(-1));
+$("#nextReview").addEventListener("click", () => moveReview(1));
+$("#reviewDots").addEventListener("click", event => {
+  const dot = event.target.closest("[data-review]");
+  if (!dot) return;
+  activeReview = Number(dot.dataset.review);
+  renderReview();
+});
+
+$("#menuToggle").addEventListener("click", () => {
+  const open = $("#navLinks").classList.toggle("open");
+  $("#menuToggle").setAttribute("aria-expanded", String(open));
+  $("#menuToggle").textContent = open ? "×" : "☰";
+});
+$("#navLinks").addEventListener("click", event => {
+  if (!event.target.closest("a")) return;
+  $("#navLinks").classList.remove("open");
+  $("#menuToggle").setAttribute("aria-expanded","false");
+  $("#menuToggle").textContent = "☰";
+});
+
+const today = new Date();
+const localToday = new Date(today.getTime() - today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$("#cakeDate").min = localToday;
+$("#year").textContent = new Date().getFullYear();
+$("#instagramLink").href = INSTAGRAM_URL;
+$("#contactInstagram").href = INSTAGRAM_URL;
+if (!INSTAGRAM_URL.includes("YOUR_INSTAGRAM")) {
+  $("#instagramLink").textContent = "Visit Instagram ↗";
+  $("#contactInstagram").textContent = "Visit our Instagram ↗";
+}
+$("#whatsappFloat").href = whatsappConfigured() ? `https://wa.me/${BUSINESS_WHATSAPP}` : "#contact";
+$("#whatsappFloat").addEventListener("click", event => {
+  if (!whatsappConfigured()) {
+    event.preventDefault();
+    showToast("Add your WhatsApp number in script.js to activate chat.");
+  }
+});
+
+renderProducts();
+renderBag();
+renderReview();
