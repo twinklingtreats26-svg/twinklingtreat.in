@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="feedback-config.js"></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -112,9 +113,10 @@
     </section>
 
     <section class="reviews-section" id="reviews">
-      <div class="section-shell"><div class="section-heading"><p class="eyebrow">Kind words</p><h2>A little love from <em>our customers.</em></h2><p>Replace these sample reviews with genuine customer feedback before publishing.</p></div>
-        <div class="review-carousel"><button class="round-arrow" id="prevReview" aria-label="Previous testimonial">←</button><article class="review-card" aria-live="polite"><div class="review-stars">★★★★★</div><blockquote id="reviewQuote"></blockquote><p id="reviewAuthor"></p></article><button class="round-arrow" id="nextReview" aria-label="Next testimonial">→</button></div>
-        <div class="review-dots" id="reviewDots"></div>
+      <div class="section-shell">
+        <div class="section-heading"><p class="eyebrow">Kind words</p><h2>A little love from <em>our customers.</em></h2><p>Real customer experiences, shared with permission.</p></div>
+        <div class="live-review-grid" id="liveReviews" aria-live="polite"><p class="reviews-loading">Customer reviews will appear here after approval.</p></div>
+        <div class="review-invite"><p>Ordered from Twinkling Treats? We'd love to hear what you thought.</p><a class="button button-dark" href="feedback.html">Share your experience <span>↗</span></a></div>
       </div>
     </section>
 

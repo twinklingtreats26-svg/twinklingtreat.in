@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fffaf6"><title>Share your experience | Twinkling Treats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="feedback.css">
+<script src="feedback-config.js"></script><script src="feedback.js" defer></script></head>
+<body class="feedback-page"><div class="announcement">EGGLESS GOODNESS · HANDCRAFTED IN PUNE · MADE FRESH TO ORDER</div>
+<header class="feedback-header"><a class="brand" href="index.html"><span class="brand-name">twinkling treats</span><span class="brand-tag">BAKED WITH LOVE</span></a><a class="back-link" href="index.html">← Back to website</a></header>
+<main class="feedback-shell"><div class="feedback-intro"><span class="feedback-sparkle">✦</span><p class="eyebrow">A little note from you</p><h1>How was your<br><em>Twinkling Treat?</em></h1><p>Your feedback means the world to our little bakery. Tell us about your experience.</p></div>
+<form id="customerFeedbackForm" class="feedback-card" method="post" target="feedbackSubmitFrame">
+<div class="feedback-field"><label for="customerName">Your name <span>*</span></label><input id="customerName" name="customerName" maxlength="80" required placeholder="What should we call you?"></div>
+<div class="feedback-field"><label for="email">Email <small>(optional)</small></label><input id="email" name="email" type="email" maxlength="120" placeholder="For our follow-up, if needed"></div>
+<div class="feedback-field"><label for="product">What did you order? <span>*</span></label><select id="product" name="product" required><option value="">Choose your treat</option><option>Chocolate Truffle Cake</option><option>Pistachio Cake</option><option>Mocha Cake</option><option>Rasmalai Cake</option><option>Brownies</option><option>Cookies</option><option>Handcrafted Chocolates</option><option>Custom cake</option><option>Other</option></select></div>
+<fieldset class="rating-field"><legend>Your rating <span>*</span></legend><div class="star-picker" role="radiogroup" aria-label="Choose a rating">
+<input type="radio" name="rating" id="star1" value="1" required><label for="star1" title="1 star">★</label><input type="radio" name="rating" id="star2" value="2"><label for="star2" title="2 stars">★</label><input type="radio" name="rating" id="star3" value="3"><label for="star3" title="3 stars">★</label><input type="radio" name="rating" id="star4" value="4"><label for="star4" title="4 stars">★</label><input type="radio" name="rating" id="star5" value="5"><label for="star5" title="5 stars">★</label></div><small class="field-hint">Tap a star to rate your experience.</small></fieldset>
+<div class="feedback-field"><label for="review">Your feedback <span>*</span></label><textarea id="review" name="review" rows="5" minlength="8" maxlength="1000" required placeholder="What did you enjoy? How was the taste, freshness or presentation?"></textarea><small class="field-hint">Please don't include private or sensitive information.</small></div>
+<div class="feedback-field"><label for="displayName">How should we credit your review? <small>(optional)</small></label><input id="displayName" name="displayName" maxlength="60" placeholder="First name, initials, or “Customer”"></div>
+<label class="consent-row"><input type="checkbox" name="publishConsent" value="yes" required><span>I give Twinkling Treats permission to display my review and chosen display name on its website and marketing channels. My email will not be published. <b>*</b></span></label>
+<label class="consent-row"><input type="checkbox" name="contactConsent" value="yes"><span>It's okay to contact me about this feedback (optional).</span></label>
+<div class="feedback-honeypot" aria-hidden="true"><label for="website">Website (leave blank)</label><input type="text" name="website" id="website" tabindex="-1" autocomplete="off"></div>
+<button class="button button-dark submit-feedback" type="submit" id="submitFeedback">Send my feedback <span>↗</span></button>
+<p class="privacy-note">Every review is checked before it appears publicly. Submitting feedback does not guarantee publication. Your email is kept private.</p><div id="formStatus" class="form-status" role="status" aria-live="polite"></div></form>
+<div class="share-card"><h2>Know someone who ordered from us?</h2><p>Share this feedback page with them.</p><div class="share-actions"><button class="button button-outline" id="shareWhatsApp" type="button">Share on WhatsApp ↗</button><button class="button button-outline" id="shareEmail" type="button">Share by email ↗</button></div></div></main>
+<footer class="feedback-footer"><p>MADE WITH LOVE · TWINKLING TREATS · PUNE, INDIA</p><a href="index.html">Visit Twinkling Treats ↗</a></footer>
+<iframe name="feedbackSubmitFrame" id="feedbackSubmitFrame" title="Feedback submission" class="hidden-frame"></iframe></body></html>
