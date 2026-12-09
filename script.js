@@ -15,14 +15,7 @@ const products = [
   {id:9,name:"Handcrafted Chocolates",category:"Chocolates",emoji:"🍬",description:"Little handmade bites, lovely for gifting.",tag:"Gift idea"}
 ];
 
-const reviews = [
-  {quote:"The cake was beautiful, fresh and absolutely delicious. Everyone loved it!",author:"A happy customer"},
-  {quote:"Such lovely presentation and attention to detail. Will definitely order again.",author:"A happy customer"},
-  {quote:"A perfect treat for our celebration. You can feel the care in every bite.",author:"A happy customer"}
-];
-
 let bag = [];
-let activeReview = 0;
 let selectedProductId = null;
 let toastTimer;
 const $ = (selector, root=document) => root.querySelector(selector);
@@ -173,27 +166,6 @@ $("#contactForm").addEventListener("submit", event => {
 });
 $("#careerButton").addEventListener("click", () => sendWhatsApp("Hello Twinkling Treats! I am interested in career or collaboration opportunities. Please share more details."));
 
-function renderReview() {
-  const review = reviews[activeReview];
-  $("#reviewQuote").textContent = `“${review.quote}”`;
-  $("#reviewAuthor").textContent = `— ${review.author}`;
-  $("#reviewDots").innerHTML = reviews.map((_,index) =>
-    `<button type="button" data-review="${index}" class="${index === activeReview ? "active" : ""}" aria-label="Show testimonial ${index+1}"></button>`
-  ).join("");
-}
-function moveReview(direction) {
-  activeReview = (activeReview + direction + reviews.length) % reviews.length;
-  renderReview();
-}
-$("#prevReview").addEventListener("click", () => moveReview(-1));
-$("#nextReview").addEventListener("click", () => moveReview(1));
-$("#reviewDots").addEventListener("click", event => {
-  const dot = event.target.closest("[data-review]");
-  if (!dot) return;
-  activeReview = Number(dot.dataset.review);
-  renderReview();
-});
-
 $("#menuToggle").addEventListener("click", () => {
   const open = $("#navLinks").classList.toggle("open");
   $("#menuToggle").setAttribute("aria-expanded", String(open));
@@ -226,4 +198,35 @@ $("#whatsappFloat").addEventListener("click", event => {
 
 renderProducts();
 renderBag();
-renderReview();
+
+
+// Display only approved reviews. No private spreadsheet data is exposed.
+function escapeReviewText(value) {
+  return String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function loadApprovedTestimonials() {
+  const target = document.getElementById("liveReviews");
+  const cfg = window.TWINKLING_FEEDBACK_CONFIG || {};
+  if (!target || !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(cfg.endpoint || "")) return;
+  const cb = "twinklingReviewsCallback";
+  const script = document.createElement("script");
+  const timeout = setTimeout(() => {
+    delete window[cb]; script.remove();
+    target.textContent = "Customer reviews are temporarily unavailable.";
+  }, 10000);
+  window[cb] = (data) => {
+    clearTimeout(timeout); delete window[cb]; script.remove();
+    const reviews = data && Array.isArray(data.reviews) ? data.reviews : [];
+    if (!reviews.length) { target.textContent = "Customer reviews will appear here after approval."; return; }
+    target.innerHTML = reviews.slice(0,9).map(r => {
+      const rating = Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)));
+      const name = escapeReviewText(r.displayName || "A Twinkling Treats customer");
+      const product = escapeReviewText(r.product || "");
+      return `<article class="live-review-card"><div class="review-stars" aria-label="${rating} out of 5 stars">${"★".repeat(rating)}</div><blockquote>“${escapeReviewText(r.review)}”</blockquote><div class="review-by">${name}</div>${product ? `<div class="review-product">${product}</div>` : ""}</article>`;
+    }).join("");
+  };
+  script.onerror = () => {clearTimeout(timeout); delete window[cb]; target.textContent="Customer reviews are temporarily unavailable.";};
+  script.src = cfg.endpoint + "?action=reviews&callback=" + cb + "&_=" + Date.now();
+  document.head.appendChild(script);
+}
+loadApprovedTestimonials();

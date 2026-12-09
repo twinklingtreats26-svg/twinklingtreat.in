@@ -1,0 +1,10 @@
+(() => {
+const form=document.getElementById("customerFeedbackForm"),status=document.getElementById("formStatus"),submit=document.getElementById("submitFeedback"),cfg=window.TWINKLING_FEEDBACK_CONFIG||{},frame=document.getElementById("feedbackSubmitFrame");
+let waiting=false;
+function show(message){status.textContent=message;status.classList.add("show");}
+function pageUrl(){return cfg.feedbackPageUrl||window.location.href.split("?")[0];}
+document.getElementById("shareWhatsApp").addEventListener("click",()=>{const msg=`We'd love your feedback on your Twinkling Treats order! Please share your experience here: ${pageUrl()}`;window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,"_blank","noopener");});
+document.getElementById("shareEmail").addEventListener("click",()=>{const subject="Share your Twinkling Treats experience",body=`We'd love to hear what you thought of your order from Twinkling Treats. Please share your feedback here: ${pageUrl()}`;window.location.href=`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;});
+frame.addEventListener("load",()=>{if(!waiting)return;waiting=false;submit.disabled=false;submit.innerHTML='Send my feedback <span>↗</span>';form.reset();show("Your submission was sent. Please contact us if you do not receive confirmation; the browser cannot verify that the spreadsheet saved it.");});
+form.addEventListener("submit",e=>{e.preventDefault();if(!cfg.endpoint||cfg.endpoint.includes("PASTE_YOUR")){show("The feedback form is not connected yet. Please ask the bakery owner to finish the Google Apps Script setup.");return;}if(!form.reportValidity())return;form.action=cfg.endpoint;waiting=true;submit.disabled=true;submit.textContent="Sending…";form.submit();setTimeout(()=>{if(!waiting)return;waiting=false;submit.disabled=false;submit.innerHTML='Send my feedback <span>↗</span>';show("We couldn't confirm the submission. Please check your connection and try again, or message us on WhatsApp.");},12000);});
+})();

@@ -1,0 +1,44 @@
+TWINKLING TREATS — GITHUB FEEDBACK INTEGRATION
+================================================
+This package was merged against the actual uploaded Twinkling-Treats-SHA256 repository.
+
+PRESERVED
+- Existing business WhatsApp number and Instagram URL in script.js
+- Existing catalogue.html and README.txt
+- Existing storefront/cart/product and contact functionality
+- No PWA/manifest/install-app references added
+
+FILES TO COPY INTO THE ROOT OF YOUR EXISTING GITHUB REPOSITORY
+Replace: index.html, script.js, styles.css
+Add: feedback.html, feedback.css, feedback.js, feedback-config.js
+Leave unchanged: catalogue.html, README.txt
+
+CONFIGURE
+Open feedback-config.js and paste your Apps Script deployed /exec URL into endpoint.
+Replace feedbackPageUrl with the actual GitHub Pages URL for feedback.html.
+The business WhatsApp contact already exists in script.js; don't overwrite it.
+
+BEFORE LAUNCH
+The deployed Apps Script must be the revised version that validates the hidden `website` field.
+Keep the Google Sheet private and approve reviews manually in column J.
+The public reviews endpoint is JSONP; treat the endpoint as public, and never return emails, names or secrets.
+The frontend uses a hidden iframe to POST to Apps Script. Its response cannot be verified cross-origin,
+so it must not be treated as proof of successful database storage. Verify the first test in Google Sheets.
+The Apps Script example rate limit is weak; do not assume this prevents automated abuse.
+
+GIT COMMANDS (run from your existing feedback-integration branch)
+git status
+git diff --check
+git add index.html script.js styles.css feedback.html feedback.css feedback.js feedback-config.js
+git commit -m "Integrate approved customer feedback"
+git push -u origin feedback-integration
+Then review and merge the branch into main after testing.
+
+TEST
+1. Open feedback.html on GitHub Pages.
+2. Submit a test review.
+3. Verify a Pending row exists in the Feedback sheet.
+4. Change column J to Approved.
+5. Refresh homepage and confirm it appears.
+6. Change to Rejected and confirm it disappears.
+7. Test WhatsApp order/cart and Instagram links still work.
