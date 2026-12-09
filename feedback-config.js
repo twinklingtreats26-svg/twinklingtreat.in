@@ -5,7 +5,7 @@
  */
 window.TWINKLING_FEEDBACK_CONFIG = {
   endpoint: "https://script.google.com/macros/s/AKfycbwPMYLsvV7zS6n4SMIsgAoC-q9aeNrBORIyP9LIrseI4x2b3N8rVRjiUMaJX5JwwNZwJA/exec",
-  feedbackPageUrl: "https://github.com/twinklingtreats26-svg/twinklingtreat.in/feedback.html",
+  feedbackPageUrl: "https://twinklingtreats26-svg.github.io/twinklingtreat.in/feedback.html",
   businessWhatsApp: "+917709546605",
   businessEmail: "twinklingtreats26@gmail.com"
 };
