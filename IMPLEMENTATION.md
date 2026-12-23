@@ -58,3 +58,26 @@ No Supabase project has been provisioned and neither migration has been executed
 - Confirm minimum lead time, delivery windows, and delivery zone/PIN-code list.
 - Confirm cancellation, refund, and balance-payment process.
 - Razorpay credentials must be configured only as server-side Supabase secrets.
+
+
+## Supabase project configuration added
+
+The supplied project URL and browser-safe publishable key are configured in
+`js/supabase-config.js`. The key is intended for public browser use and does not
+grant privileged access by itself; database RLS remains essential.
+
+## Initial admin UI added
+
+- `/admin/login.html`: Supabase Auth email/password sign-in.
+- `/admin/dashboard.html`: initial catalogue and recent-order overview.
+- `/admin/admin.css`: responsive styling using the existing blush/rose/ivory brand palette.
+- `js/admin.js`: session and role check, dashboard reads, and basic order status update UI.
+
+The admin UI depends on the SQL migrations being applied and an Auth user being
+assigned an authorized role. It is not production-ready yet: status updates currently
+write the order row directly and the next hardening step must move transitions into a
+server-side function that validates allowed transitions and writes status history
+atomically. Product editing, customer CRM, payment processing, and full order detail
+views remain future stages.
+
+No database migration has been run and no live deployment has occurred.
