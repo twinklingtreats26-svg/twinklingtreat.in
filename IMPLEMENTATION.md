@@ -6,6 +6,7 @@ This branch is isolated from `main`; it is not published until a separately appr
 - Catalogue, roles, customers, orders, payment ledger, delivery zones, blackout dates and audit schema.
 - Admin sign-in and catalogue editor for products, categories, variants and product photographs.
 - Staff CRM screens for enquiry triage (status and internal notes) and customer directory (search, consent visibility and order counts).
+- Delivery administration for PIN-code zones, fees, activation, blackout dates, and administrator-only booking lead/deposit/advance settings.
 - Product image Storage bucket migration.
 - Customer enquiry CRM table and `submit-enquiry` Edge Function.
 - `admin-order-transition` Edge Function with role checks and atomic status-history/audit writes.
@@ -30,7 +31,7 @@ Never place service-role or Razorpay secrets in frontend code, GitHub or chat. C
 - Guest checkout and Razorpay order creation are not implemented; do not enable paid checkout yet.
 - Public storefront still uses its existing static catalogue and WhatsApp enquiry bag; database catalogue sync and checkout UI integration remain.
 - CRM screens are an initial read/triage layer; customer segmentation, interaction timeline, exports and assignment workflow remain.
-- Delivery-zone/settings management, inventory, coupons, reports, notifications, refund flows and final accessibility/regression tests remain.
+- Delivery-zone and booking settings UI is now present; it still requires end-to-end permission and validation testing. Inventory, coupons, reports, notifications, refund flows and final accessibility/regression tests remain.
 - Razorpay webhook needs sandbox verification, failure/refund events and reconciliation testing.
 - Admin order status UI calls the secure Edge Function; deploy it and apply migration 004 before using status changes.
 - Test migrations/functions in a disposable environment before production.
@@ -47,4 +48,4 @@ Migration 005 adds tracking-token expiry and checkout indexes. Edge Functions:
 The checkout date validation uses Asia/Kolkata calendar dates. The current function is still a development baseline: it needs transaction/rollback handling for partial failures, rate limiting/abuse controls, robust phone normalization, delivery capacity enforcement, custom-cake deposit/balance flow, and full Razorpay checkout callback verification. Do not expose the endpoint on the live site yet.
 
 ## Integration status
-The existing homepage script remains the original static/WhatsApp storefront. It has not yet been connected to the new catalogue or guest checkout APIs. The admin dashboard has product/category management and order list/status function call. Separate Enquiries and Customers screens provide initial staff CRM workflows; delivery settings, payment reconciliation, inventory, coupons and reporting screens remain. The webhook handles captured payments only; failure, refund, dispute and reconciliation flows remain.
+The existing homepage script remains the original static/WhatsApp storefront. It has not yet been connected to the new catalogue or guest checkout APIs. The admin dashboard has product/category management and order list/status function call. Separate Enquiries and Customers screens provide initial staff CRM workflows. The Delivery screen manages PIN zones, blackout dates and booking settings; payment reconciliation, inventory, coupons and reporting screens remain. The webhook handles captured payments only; failure, refund, dispute and reconciliation flows remain.
