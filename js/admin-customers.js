@@ -1,0 +1,12 @@
+(function(){
+"use strict";
+const cfg=window.TWINKLING_TREATS_SUPABASE;if(!cfg||!window.supabase)return;
+const db=window.supabase.createClient(cfg.url,cfg.publishableKey),$=id=>document.getElementById(id);
+const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let rows=[];
+function msg(v){$("page-message").textContent=v;}
+async function authorize(){const {data,error}=await db.auth.getUser(),u=data?.user;if(error||!u){location.replace("login.html");return false;}const r=await db.from("user_roles").select("role").eq("user_id",u.id);if(r.error||!r.data?.some(x=>["super_admin","admin","order_manager"].includes(x.role))){await db.auth.signOut();location.replace("login.html?error=unauthorized");return false;}$("admin-identity").textContent=u.email||"Signed in";return true;}
+function render(){const q=$("customer-search").value.trim().toLowerCase(),f=$("consent-filter").value;const list=rows.filter(x=>(!f||String(x.marketing_consent)===f)&&(!q||[x.full_name,x.phone_e164,x.email].some(v=>String(v||"").toLowerCase().includes(q))));$("customers-body").innerHTML=list.map(x=>'<tr><td>'+safe(x.full_name)+'</td><td>'+safe(x.phone_e164)+'</td><td>'+safe(x.email||"—")+'</td><td>'+safe(x.order_count||0)+'</td><td>'+(x.marketing_consent?"Yes":"No")+'</td><td>'+safe(new Date(x.created_at).toLocaleDateString("en-IN"))+'</td></tr>').join("")||'<tr><td colspan="6">No matching customers.</td></tr>';}
+async function load(){if(!await authorize())return;msg("Loading customer records…");const r=await db.from("customers").select("id,full_name,phone_e164,email,marketing_consent,created_at,orders(count)").order("created_at",{ascending:false}).limit(500);if(r.error){msg("Could not load customers: "+r.error.message);return;}rows=(r.data||[]).map(x=>({...x,order_count:x.orders?.[0]?.count||0}));$("customer-count").textContent=rows.length;$("consent-count").textContent=rows.filter(x=>x.marketing_consent).length;$("order-count").textContent=rows.reduce((n,x)=>n+x.order_count,0);render();msg(rows.length+" customer records loaded.");}
+$("customer-search").addEventListener("input",render);$("consent-filter").addEventListener("change",render);$("refresh-button").addEventListener("click",()=>load().catch(e=>msg(e.message)));$("logout-button").addEventListener("click",async()=>{await db.auth.signOut();location.replace("login.html");});load().catch(e=>msg("Could not load customers: "+e.message));
+})();
