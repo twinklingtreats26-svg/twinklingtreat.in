@@ -1,0 +1,10 @@
+project_id = "nbpkaognxmrvxkgobngn"
+
+[functions.admin-order-transition]
+verify_jwt = true
+
+[functions.submit-enquiry]
+verify_jwt = false
+
+[functions.razorpay-webhook]
+verify_jwt = false
