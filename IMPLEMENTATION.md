@@ -34,3 +34,14 @@ Never place service-role or Razorpay secrets in frontend code, GitHub or chat. C
 
 ## Current business assumptions
 INR (integer paise), Asia/Kolkata, guest checkout, custom cake deposit default 50%, 24-hour minimum lead, 60-day advance booking. Confirm all business rules before checkout.
+
+
+## Additional checkout foundation (development only)
+Migration 005 adds tracking-token expiry and checkout indexes. Edge Functions:
+- `create-guest-order`: validates guest details, active PIN zone, blackout dates, active variant IDs and database prices; creates price snapshots, a random tracking token hash and a Razorpay order.
+- `track-guest-order`: returns limited order information when the unguessable tracking token is supplied.
+
+The checkout date validation uses Asia/Kolkata calendar dates. The current function is still a development baseline: it needs transaction/rollback handling for partial failures, rate limiting/abuse controls, robust phone normalization, delivery capacity enforcement, custom-cake deposit/balance flow, and full Razorpay checkout callback verification. Do not expose the endpoint on the live site yet.
+
+## Integration status
+The existing homepage script remains the original static/WhatsApp storefront. It has not yet been connected to the new catalogue or guest checkout APIs. The admin dashboard has product/category management and order list/status function call, but it does not yet contain full CRM, delivery settings, payment reconciliation, inventory, coupons or reporting screens. The webhook handles captured payments only; failure, refund, dispute and reconciliation flows remain.
