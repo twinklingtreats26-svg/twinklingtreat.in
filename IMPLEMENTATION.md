@@ -1,38 +1,60 @@
 # Twinkling Treats — implementation workspace
 
-This branch contains the first, additive stage of the Supabase migration. The existing
-storefront files are intentionally unchanged.
+This branch is the isolated implementation workspace. The live `main` branch and existing storefront files have not been changed.
 
-## Current stage
+## Implemented in this branch
 
-- Supabase PostgreSQL foundation for administrator roles, profiles, categories,
-  products, variants, and product image metadata.
-- Row Level Security enabled on every table in the migration.
-- Public catalogue reads are limited to active records.
-- Catalogue writes require an administrator/content-manager role.
-- Prices use integer paise (₹1 = 100 paise).
+### Phase 1 — catalogue and access foundation
+- Profiles and roles: `super_admin`, `admin`, `order_manager`, and `content_manager`.
+- Categories, products, variants, and product image metadata.
+- Row Level Security policies for public active catalogue reads and role-gated catalogue management.
+- INR prices represented as integer paise.
 
-## Before applying the migration
+### Phase 2 — orders and delivery data foundation
+- Guest-customer CRM identity records, orders, item price snapshots, order notes, and status history.
+- Payment ledger and webhook-event idempotency table.
+- Delivery PIN-code zones, configurable delivery fees, and blackout dates.
+- Configurable custom-cake deposit percentage and lead-time settings.
+- No direct anonymous table insert policies for orders or payments; guest checkout must use validated Edge Functions.
+
+## Business rules currently assumed
+
+- Regular catalogue products: full online payment.
+- Custom cakes: configurable advance deposit (database default 50%); remaining balance tracked separately.
+- Delivery: staff-configured PIN-code zones, delivery charges, and blackout dates.
+- Guest checkout; no customer account required.
+- Currency: INR (integer paise); timezone: Asia/Kolkata.
+
+These are implementation defaults, not live business configuration. Confirm the final deposit percentage, lead time, delivery windows, cancellation/refund rules, and zone list before enabling checkout.
+
+## Before applying migrations
 
 1. Create a Supabase project in the intended account and region.
-2. Review `supabase/migrations/202612230001_catalogue_foundation.sql`.
-3. Apply it to a new project only; do not run blindly against an existing schema.
-4. Create the first admin through Supabase Auth, then add their UUID to
-   `public.user_roles` using the SQL Editor and the commented bootstrap statement.
-5. Configure the site with the Supabase project URL and publishable/anon key only.
-   Never place a service-role key or payment secret in browser code.
+2. Review both SQL files in `supabase/migrations/`.
+3. Apply to a new project only, or adapt after inspecting any existing schema.
+4. Create the first administrator through Supabase Auth, then insert that user's UUID into `public.user_roles` as `super_admin` using the SQL Editor.
+5. Configure only the Supabase project URL and publishable/anon key in browser code. Never expose service-role or Razorpay secret keys.
+6. Review RLS and test authorization with anonymous, ordinary authenticated, and each staff role before using customer data.
 
-## Not yet implemented
+## Not yet live
 
-Orders, guest tracking, checkout Edge Functions, Razorpay webhooks, customer CRM,
-admin screens, Storage policies, and storefront integration are deliberately deferred
-to later stages. They require additional schema and operational decisions and must be
-tested before they are connected to the live customer journey.
+No Supabase project has been provisioned and neither migration has been executed. No Edge Functions, Razorpay integration, Storage buckets/policies, email provider, or live admin/customer UI is connected. No deployment has occurred.
 
-## Operational decisions still needed
+## Next engineering stages
 
-- Online payment policy: full payment, or a deposit for custom cakes with balance due later.
-- Delivery coverage: administrator-maintained PIN-code zones and fees, or another
-  explicitly defined Pune delivery boundary.
-- Supabase project URL and publishable key (share only the public key; never share
-  service-role credentials).
+1. Validate and test the SQL migrations in a disposable Supabase project; refine policies and constraints.
+2. Build admin authentication and role-aware admin dashboard.
+3. Implement server-side guest checkout, price calculation, delivery validation, order tracking, and order status transitions.
+4. Add Razorpay order creation and signed webhook verification; never trust browser payment callbacks.
+5. Add product image Storage policies, customer enquiry/custom-cake workflows, CRM, notifications, and reporting.
+6. Integrate the existing storefront incrementally, preserving WhatsApp, feedback, and current customer-facing behavior.
+7. Run security, accessibility, responsive, payment sandbox, and regression tests before requesting production deployment approval.
+
+## Required configuration before live checkout
+
+- Supabase project URL and publishable key (public key only).
+- Admin identity to bootstrap in Supabase Auth.
+- Confirm custom cake deposit percentage (current database default: 50%).
+- Confirm minimum lead time, delivery windows, and delivery zone/PIN-code list.
+- Confirm cancellation, refund, and balance-payment process.
+- Razorpay credentials must be configured only as server-side Supabase secrets.
