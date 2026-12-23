@@ -3,5 +3,19 @@
 <body class="admin-body"><header class="admin-header"><a class="brand" href="../index.html">Twinkling Treats</a><div class="header-actions"><span id="admin-identity" class="muted"></span><button id="logout-button" class="secondary" type="button">Sign out</button></div></header>
 <main class="admin-main"><div class="page-heading"><div><p class="eyebrow">STORE MANAGEMENT</p><h1>Dashboard</h1><p class="muted">Your bakery operations at a glance.</p></div><button id="refresh-button" class="secondary" type="button">Refresh data</button></div><p id="dashboard-message" class="message" role="status" aria-live="polite"></p>
 <section class="stats-grid"><article class="stat-card"><span>Active products</span><strong id="stat-products">—</strong></article><article class="stat-card"><span>Total orders</span><strong id="stat-orders">—</strong></article><article class="stat-card"><span>New orders</span><strong id="stat-new">—</strong></article></section>
-<section class="panel"><div class="section-heading"><div><p class="eyebrow">CATALOGUE</p><h2>Products</h2></div></div><div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Active</th><th>Variants</th></tr></thead><tbody id="products-body"><tr><td colspan="4">Loading…</td></tr></tbody></table></div></section>
+<section class="panel"><div class="section-heading"><div><p class="eyebrow">CATALOGUE</p><h2>Products</h2></div><button id="add-product-button" class="primary compact" type="button">Add product +</button></div>
+<form id="product-form" class="product-form" hidden>
+<input id="product-id" type="hidden">
+<div class="form-title-row"><h3 id="product-form-title">Add a product</h3><button id="cancel-product-button" class="secondary" type="button">Cancel</button></div>
+<div class="product-form-grid">
+<label>Product name<input id="product-name" maxlength="120" required placeholder="e.g. Chocolate Truffle Cake"></label>
+<label>Category<select id="product-category" required><option value="">Choose category</option></select></label>
+<label class="wide-field">Description<textarea id="product-description" rows="3" maxlength="1200" placeholder="Describe your treat"></textarea></label>
+<label class="check-label"><input id="product-featured" type="checkbox"> Featured product</label>
+<label class="check-label"><input id="product-active" type="checkbox" checked> Active on catalogue</label>
+</div>
+<p class="small muted">Prices and sizes are not collected here yet. Your current catalogue uses price on enquiry.</p>
+<div class="form-actions"><button class="primary compact" id="save-product-button" type="submit">Save product</button></div>
+</form>
+<div class="table-wrap"><table><thead><tr><th>Product</th><th>Category</th><th>Active</th><th>Variants</th><th>Action</th></tr></thead><tbody id="products-body"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
 <section class="panel"><div class="section-heading"><div><p class="eyebrow">FULFILMENT</p><h2>Recent orders</h2></div></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Delivery</th><th>Total</th><th>Payment</th><th>Status</th><th>Update</th></tr></thead><tbody id="orders-body"><tr><td colspan="7">Loading…</td></tr></tbody></table></div><p class="small muted">Payment status is controlled by verified payment processing, not this dashboard.</p></section></main></body></html>
