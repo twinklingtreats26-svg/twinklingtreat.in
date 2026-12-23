@@ -1,93 +1,33 @@
 (function(){
 "use strict";
-const cfg=window.TWINKLING_TREATS_SUPABASE;
-if(!cfg||!window.supabase)return;
-const db=window.supabase.createClient(cfg.url,cfg.publishableKey);
-const el=id=>document.getElementById(id);
-const say=(id,msg)=>{if(el(id))el(id).textContent=msg;};
+const cfg=window.TWINKLING_TREATS_SUPABASE;if(!cfg||!window.supabase)return;
+const db=window.supabase.createClient(cfg.url,cfg.publishableKey),BUCKET="product-images",MAX_IMAGE=5*1024*1024;
+const el=id=>document.getElementById(id),say=(id,msg)=>{if(el(id))el(id).textContent=msg;};
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format((Number(n)||0)/100);
-let categories=[];
-let productCache=[];
-async function staff(){
- const result=await db.auth.getUser(),user=result.data&&result.data.user;
- if(result.error||!user){location.replace("login.html");return null;}
- const rr=await db.from("user_roles").select("role").eq("user_id",user.id);
- if(rr.error||!rr.data||!rr.data.some(x=>["super_admin","admin","order_manager","content_manager"].includes(x.role))){await db.auth.signOut();location.replace("login.html?error=unauthorized");return null;}
- return user;
-}
-function setupLogin(){
- const form=el("login-form");if(!form)return;
- form.addEventListener("submit",async e=>{
-  e.preventDefault();const btn=form.querySelector("button");btn.disabled=true;say("login-message","Signing in…");
-  const res=await db.auth.signInWithPassword({email:el("email").value.trim(),password:el("password").value});
-  if(res.error){say("login-message",res.error.message);btn.disabled=false;return;}
-  const rr=await db.from("user_roles").select("role").eq("user_id",res.data.user.id);
-  if(rr.error||!rr.data.some(x=>["super_admin","admin","order_manager","content_manager"].includes(x.role))){await db.auth.signOut();say("login-message","This account does not have administrator access.");btn.disabled=false;return;}
-  location.replace("dashboard.html");
- });
- if(new URLSearchParams(location.search).has("error"))say("login-message","Administrator access is required.");
-}
-function closeProductForm(){el("product-form").hidden=true;el("product-form").reset();el("product-id").value="";el("product-form-title").textContent="Add a product";el("product-active").checked=true;}
-function openProductForm(product){
- el("product-form").hidden=false;
- el("product-form-title").textContent=product?"Edit product":"Add a product";
- el("product-id").value=product?product.id:"";
- el("product-name").value=product?product.name:"";
- el("product-category").value=product?product.category_id||"":"";
- el("product-description").value=product?product.description||"":"";
- el("product-featured").checked=!!(product&&product.featured);
- el("product-active").checked=product?!!product.active:true;
- el("product-form").scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-async function loadCategories(){
- const res=await db.from("categories").select("id,name,slug").order("sort_order").order("name");
- if(res.error)throw res.error;
- categories=res.data||[];
- el("product-category").innerHTML='<option value="">Choose category</option>'+categories.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+'</option>').join("");
-}
-async function saveProduct(event){
- event.preventDefault();
- const button=el("save-product-button");button.disabled=true;say("dashboard-message","Saving product…");
- const name=el("product-name").value.trim();
- const categoryId=el("product-category").value;
- const payload={name,slug:name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),category_id:categoryId||null,description:el("product-description").value.trim()||null,featured:el("product-featured").checked,active:el("product-active").checked,updated_at:new Date().toISOString()};
- const id=el("product-id").value;
- const res=id?await db.from("products").update(payload).eq("id",id):await db.from("products").insert(payload);
- button.disabled=false;
- if(res.error){say("dashboard-message","Could not save product: "+res.error.message);return;}
- say("dashboard-message",id?"Product updated successfully.":"Product added successfully.");
- closeProductForm();await load();
-}
-async function load(){
- const user=await staff();if(!user)return;say("admin-identity",user.email||"Signed in");
- const results=await Promise.all([
-  db.from("products").select("id,name,slug,category_id,description,featured,active,categories(name),product_variants(id)").order("name").limit(200),
-  db.from("orders").select("id,order_number,customer_name_snapshot,delivery_date,total_paise,payment_status,order_status").order("created_at",{ascending:false}).limit(50)
- ]);
- const pr=results[0],or=results[1];
- if(pr.error||or.error){say("dashboard-message","Could not load data. Confirm both migrations are applied and the administrator role is configured.");console.error(pr.error||or.error);return;}
- productCache=pr.data||[];const orders=or.data||[];
- el("stat-products").textContent=productCache.filter(p=>p.active).length;
- el("stat-orders").textContent=orders.length;
- el("stat-new").textContent=orders.filter(o=>o.order_status==="new").length;
- el("products-body").innerHTML=productCache.length?productCache.map(p=>"<tr><td>"+safe(p.name)+(p.featured?' <span class="small muted">· Featured</span>':"")+"</td><td>"+safe(p.categories&&p.categories.name||"—")+"</td><td>"+(p.active?"Yes":"No")+"</td><td>"+((p.product_variants||[]).length)+"</td><td><button type=\"button\" class=\"edit-product\" data-edit-product=\""+safe(p.id)+"\">Edit</button></td></tr>").join(""):'<tr><td colspan="5">No products found.</td></tr>';
- const states=["new","confirmed","preparing","ready","out_for_delivery","delivered","cancelled"];
- el("orders-body").innerHTML=orders.length?orders.map(o=>"<tr><td>#"+safe(o.order_number)+"</td><td>"+safe(o.customer_name_snapshot)+"</td><td>"+safe(o.delivery_date)+"</td><td>"+money(o.total_paise)+"</td><td>"+safe(o.payment_status)+"</td><td>"+safe(o.order_status)+"</td><td><select aria-label=\"Update order status\" data-order-id=\""+safe(o.id)+"\">"+states.map(s=>"<option value=\""+s+"\" "+(s===o.order_status?"selected":"")+">"+s.replaceAll("_"," ")+"</option>").join("")+"</select></td></tr>").join(""):'<tr><td colspan="7">No orders found.</td></tr>';
- el("orders-body").querySelectorAll("select").forEach(sel=>sel.addEventListener("change",async()=>{
-  sel.disabled=true;const next=sel.value;
-  const upd=await db.from("orders").update({order_status:next,updated_at:new Date().toISOString()}).eq("id",sel.dataset.orderId);
-  if(upd.error)say("dashboard-message","Order update failed: "+upd.error.message);
-  else say("dashboard-message","Order status updated. Status-history automation will be added with the secure order workflow.");
-  await load();
- }));
-}
-if(el("login-form"))setupLogin();
-if(el("logout-button"))el("logout-button").addEventListener("click",async()=>{await db.auth.signOut();location.replace("login.html");});
-if(el("refresh-button"))el("refresh-button").addEventListener("click",load);
-if(el("add-product-button"))el("add-product-button").addEventListener("click",()=>openProductForm(null));
-if(el("cancel-product-button"))el("cancel-product-button").addEventListener("click",closeProductForm);
-if(el("product-form"))el("product-form").addEventListener("submit",saveProduct);
-if(el("products-body"))el("products-body").addEventListener("click",event=>{const button=event.target.closest("[data-edit-product]");if(!button)return;const product=productCache.find(p=>p.id===button.dataset.editProduct);if(product)openProductForm(product);});
-if(el("dashboard-message"))(async()=>{try{await loadCategories();await load();}catch(error){say("dashboard-message","Could not load categories: "+error.message);}})();
+const slugify=v=>v.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const rupees=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format((Number(n)||0)/100);
+let categories=[],products=[],editingImages=[];
+async function staff(){const r=await db.auth.getUser(),u=r.data&&r.data.user;if(r.error||!u){location.replace("login.html");return null;}const rr=await db.from("user_roles").select("role").eq("user_id",u.id);if(rr.error||!rr.data||!rr.data.some(x=>["super_admin","admin","content_manager"].includes(x.role))){await db.auth.signOut();location.replace("login.html?error=unauthorized");return null;}return u;}
+function closeForm(){el("product-form").hidden=true;el("product-form").reset();el("product-id").value="";el("variant-editor").innerHTML='<p class="muted small">No sizes added.</p>';el("product-image-list").innerHTML="";el("product-image-files").value="";editingImages=[];el("product-form-title").textContent="Add a product";el("product-active").checked=true;}
+function addVariant(v={}){const empty=el("variant-editor").querySelector(".muted");if(empty)el("variant-editor").innerHTML="";const row=document.createElement("div");row.className="variant-row";row.dataset.variantId=v.id||"";row.innerHTML='<input class="variant-label" maxlength="80" aria-label="Size or variant name" placeholder="e.g. 1 kg" value="'+safe(v.label||"")+'"><input class="variant-price" type="number" min="0" step="0.01" aria-label="Price in rupees" placeholder="Price ₹" value="'+(v.price_paise!=null?(Number(v.price_paise)/100).toFixed(2):"")+'"><label class="check-label"><input class="variant-active" type="checkbox" '+(v.active===false?"":"checked")+'> Active</label><button type="button" class="remove-variant">Remove</button>';row.querySelector(".remove-variant").addEventListener("click",()=>{row.remove();if(!el("variant-editor").children.length)el("variant-editor").innerHTML='<p class="muted small">No sizes added.</p>';});el("variant-editor").appendChild(row);}
+function renderImages(){const target=el("product-image-list");target.innerHTML=editingImages.map(im=>{const url=db.storage.from(BUCKET).getPublicUrl(im.storage_path).data.publicUrl;return '<div class="image-card"><img src="'+safe(url)+'" alt="'+safe(im.alt_text||"Product photo")+'"><button type="button" data-remove-image="'+safe(im.id)+'">Remove image</button></div>';}).join("");}
+async function openForm(p){closeForm();el("product-form").hidden=false;el("product-form-title").textContent=p?"Edit product":"Add a product";if(p){el("product-id").value=p.id;el("product-name").value=p.name;el("product-category").value=p.category_id||"";el("product-description").value=p.description||"";el("product-sort").value=p.sort_order||0;el("product-featured").checked=!!p.featured;el("product-active").checked=!!p.active;
+const vr=await db.from("product_variants").select("id,label,price_paise,active,sort_order").eq("product_id",p.id).order("sort_order");if(vr.error){say("dashboard-message","Could not load variants: "+vr.error.message);return;}vr.data.forEach(addVariant);
+const ir=await db.from("product_images").select("id,storage_path,alt_text,sort_order").eq("product_id",p.id).order("sort_order");if(ir.error){say("dashboard-message","Could not load images: "+ir.error.message);return;}editingImages=ir.data||[];renderImages();}
+el("product-form").scrollIntoView({behavior:"smooth",block:"nearest"});}
+async function loadCategories(){const r=await db.from("categories").select("id,name,slug,description,active,sort_order").order("sort_order").order("name");if(r.error)throw r.error;categories=r.data||[];el("product-category").innerHTML='<option value="">Choose category</option>'+categories.filter(c=>c.active).map(c=>'<option value="'+safe(c.id)+'">'+safe(c.name)+'</option>').join("");el("categories-body").innerHTML=categories.map(c=>'<tr><td>'+safe(c.name)+'</td><td>'+products.filter(p=>p.category_id===c.id).length+'</td><td>'+(c.active?"Visible":"Hidden")+'</td><td><button class="status-toggle" type="button" data-category-toggle="'+safe(c.id)+'" data-active="'+c.active+'">'+(c.active?"Hide":"Show")+'</button></td></tr>').join("")||'<tr><td colspan="4">No categories yet.</td></tr>';}
+async function saveCategory(e){e.preventDefault();const name=el("category-name").value.trim(),slug=slugify(name);if(!slug){say("dashboard-message","Please enter a valid category name.");return;}const r=await db.from("categories").insert({name,slug,description:el("category-description").value.trim()||null,active:true});if(r.error){say("dashboard-message","Category could not be added: "+r.error.message);return;}el("category-form").reset();say("dashboard-message","Category added.");await load();}
+async function saveVariants(productId){const rows=[...el("variant-editor").querySelectorAll(".variant-row")],seen=new Set();for(let i=0;i<rows.length;i++){const row=rows[i],label=row.querySelector(".variant-label").value.trim(),price=row.querySelector(".variant-price").value;if(!label&&!price)continue;if(!label||price===""){throw new Error("Every size needs both a label and a price.");}const paise=Math.round(Number(price)*100);if(!Number.isFinite(paise)||paise<0)throw new Error("Enter a valid non-negative variant price.");if(seen.has(label.toLowerCase()))throw new Error("Variant names must be unique for this product.");seen.add(label.toLowerCase());const payload={product_id:productId,label,price_paise:paise,active:row.querySelector(".variant-active").checked,sort_order:i,updated_at:new Date().toISOString()};const id=row.dataset.variantId;const res=id?await db.from("product_variants").update(payload).eq("id",id):await db.from("product_variants").insert(payload);if(res.error)throw res.error;}
+const all=await db.from("product_variants").select("id,label").eq("product_id",productId);if(all.error)throw all.error;const stale=all.data.filter(v=>!seen.has(v.label.toLowerCase()));if(stale.length){const del=await db.from("product_variants").delete().in("id",stale.map(v=>v.id));if(del.error)throw del.error;}}
+async function uploadImages(productId){const files=[...el("product-image-files").files];for(const file of files){if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error(file.name+": use JPG, PNG or WebP.");if(file.size>MAX_IMAGE)throw new Error(file.name+": image exceeds 5 MB.");const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",path=productId+"/"+crypto.randomUUID()+"."+ext;const up=await db.storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;const rec=await db.from("product_images").insert({product_id:productId,storage_path:path,alt_text:el("product-name").value.trim(),sort_order:editingImages.length});if(rec.error){await db.storage.from(BUCKET).remove([path]);throw rec.error;}editingImages.push({id:rec.data?.[0]?.id,storage_path:path,alt_text:el("product-name").value.trim()});}}
+async function saveProduct(e){e.preventDefault();const btn=el("save-product-button");btn.disabled=true;try{const name=el("product-name").value.trim(),payload={name,slug:slugify(name),category_id:el("product-category").value,description:el("product-description").value.trim()||null,sort_order:Math.max(0,Number(el("product-sort").value)||0),featured:el("product-featured").checked,active:el("product-active").checked,updated_at:new Date().toISOString()},id=el("product-id").value;say("dashboard-message","Saving product details…");const r=id?await db.from("products").update(payload).eq("id",id).select("id").single():await db.from("products").insert(payload).select("id").single();if(r.error)throw r.error;const productId=id||r.data.id;say("dashboard-message","Saving sizes and photographs…");await saveVariants(productId);await uploadImages(productId);say("dashboard-message","Product saved successfully.");closeForm();await load();}catch(err){say("dashboard-message","Save incomplete: "+(err.message||"Please check the entered details."));}finally{btn.disabled=false;}}
+async function removeImage(id){const im=editingImages.find(x=>x.id===id);if(!im)return;if(!confirm("Remove this product photograph?"))return;const del=await db.from("product_images").delete().eq("id",id);if(del.error){say("dashboard-message","Could not remove image: "+del.error.message);return;}const storage=await db.storage.from(BUCKET).remove([im.storage_path]);if(storage.error)say("dashboard-message","Image record removed, but storage cleanup failed: "+storage.error.message);editingImages=editingImages.filter(x=>x.id!==id);renderImages();}
+async function load(){const u=await staff();if(!u)return;say("admin-identity",u.email||"Signed in");const [pr,or]=await Promise.all([db.from("products").select("id,name,slug,category_id,description,featured,active,sort_order,categories(name),product_variants(id),product_images(id)").order("sort_order").order("name").limit(300),db.from("orders").select("id,order_number,customer_name_snapshot,delivery_date,total_paise,payment_status,order_status").order("created_at",{ascending:false}).limit(50)]);if(pr.error||or.error){say("dashboard-message","Could not load data: "+(pr.error||or.error).message);return;}products=pr.data||[];const orders=or.data||[];el("stat-products").textContent=products.filter(p=>p.active).length;el("stat-orders").textContent=orders.length;el("stat-new").textContent=orders.filter(o=>o.order_status==="new").length;el("products-body").innerHTML=products.map(p=>'<tr><td>'+safe(p.name)+(p.featured?' <span class="small muted">· Featured</span>':"")+'</td><td>'+safe(p.categories?.name||"—")+'</td><td>'+(p.active?"Yes":"No")+'</td><td>'+(p.product_variants||[]).length+'</td><td>'+(p.product_images||[]).length+'</td><td><button type="button" class="edit-product" data-edit-product="'+safe(p.id)+'">Edit</button></td></tr>').join("")||'<tr><td colspan="6">No products found.</td></tr>';const states=["new","confirmed","preparing","ready","out_for_delivery","delivered","cancelled"];el("orders-body").innerHTML=orders.map(o=>'<tr><td>#'+safe(o.order_number)+'</td><td>'+safe(o.customer_name_snapshot)+'</td><td>'+safe(o.delivery_date)+'</td><td>'+rupees(o.total_paise)+'</td><td>'+safe(o.payment_status)+'</td><td>'+safe(o.order_status)+'</td><td><select aria-label="Update order status" data-order-id="'+safe(o.id)+'">'+states.map(s=>'<option value="'+s+'" '+(s===o.order_status?"selected":"")+'>'+s.replaceAll("_"," ")+'</option>').join("")+'</select></td></tr>').join("")||'<tr><td colspan="7">No orders found.</td></tr>';el("orders-body").querySelectorAll("select").forEach(sel=>sel.addEventListener("change",async()=>{sel.disabled=true;const r=await db.from("orders").update({order_status:sel.value,updated_at:new Date().toISOString()}).eq("id",sel.dataset.orderId);if(r.error)say("dashboard-message","Order update failed: "+r.error.message);else say("dashboard-message","Order status updated. Secure history tracking will be added with order workflow.");await load();}));await loadCategories();}
+if(el("login-form")){el("login-form").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;say("login-message","Signing in…");const r=await db.auth.signInWithPassword({email:el("email").value.trim(),password:el("password").value});if(r.error){say("login-message",r.error.message);b.disabled=false;return;}location.replace("dashboard.html");});}
+el("logout-button")?.addEventListener("click",async()=>{await db.auth.signOut();location.replace("login.html");});
+el("refresh-button")?.addEventListener("click",load);el("add-product-button")?.addEventListener("click",()=>openForm(null));el("cancel-product-button")?.addEventListener("click",closeForm);el("add-variant-button")?.addEventListener("click",()=>addVariant());el("product-form")?.addEventListener("submit",saveProduct);el("category-form")?.addEventListener("submit",saveCategory);
+el("products-body")?.addEventListener("click",e=>{const b=e.target.closest("[data-edit-product]");if(b){const p=products.find(x=>x.id===b.dataset.editProduct);if(p)openForm(p);}});
+el("product-image-list")?.addEventListener("click",e=>{const b=e.target.closest("[data-remove-image]");if(b)removeImage(b.dataset.removeImage);});
+el("categories-body")?.addEventListener("click",async e=>{const b=e.target.closest("[data-category-toggle]");if(!b)return;const active=b.dataset.active!=="true",r=await db.from("categories").update({active,updated_at:new Date().toISOString()}).eq("id",b.dataset.categoryToggle);if(r.error)say("dashboard-message","Category update failed: "+r.error.message);else say("dashboard-message","Category visibility updated.");await load();});
+if(el("dashboard-message"))load().catch(e=>say("dashboard-message","Dashboard error: "+e.message));
 })();
