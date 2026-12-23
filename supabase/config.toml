@@ -8,3 +8,9 @@ verify_jwt = false
 
 [functions.razorpay-webhook]
 verify_jwt = false
+
+[functions.create-guest-order]
+verify_jwt = false
+
+[functions.track-guest-order]
+verify_jwt = false
