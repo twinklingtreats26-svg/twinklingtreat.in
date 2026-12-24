@@ -219,10 +219,11 @@ $("#contactForm").addEventListener("submit", async event => {
   const form = event.currentTarget;
   const data = formValues(form);
   const isEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.contact.trim());
-  const payload = {name:data.name,phone:isEmail ? "0000000000" : data.contact.trim(),email:isEmail ? data.contact.trim() : null,enquiry_type:"general",details:`Topic: ${data.topic}\n${data.message}`,consent_to_contact:true};
+  const payload = {name:data.name,phone:isEmail ? "" : data.contact.trim(),email:isEmail ? data.contact.trim() : null,enquiry_type:"general",details:`Topic: ${data.topic}\n${data.message}`,consent_to_contact:true};
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
   try {
+    if (isEmail) throw new Error("The current enquiry endpoint requires a phone number.");
     await saveCustomerEnquiry(payload);
     showToast("Thank you! Your enquiry has been received.");
     form.reset();
