@@ -49,3 +49,13 @@ The checkout date validation uses Asia/Kolkata calendar dates. The current funct
 
 ## Integration status
 The existing homepage script remains the original static/WhatsApp storefront. It has not yet been connected to the new catalogue or guest checkout APIs. The admin dashboard has product/category management and order list/status function call. Separate Enquiries and Customers screens provide initial staff CRM workflows. The Delivery screen manages PIN zones, blackout dates and booking settings; payment settlement reconciliation remains. Inventory, coupon administration and read-only payment reporting are now scaffolded; coupon checkout enforcement and automatic stock deduction are pending. The webhook handles captured payments only; failure, refund, dispute and reconciliation flows remain.
+
+
+## Administrator-approved quotation workflow (development branch)
+- Customer requests submitted through `order.html` are stored in `order_requests`; the form does not calculate or send a customer price.
+- Staff prepare a draft quotation in `admin/quotations.html`, set item price, customisation, delivery, discount, tax, advance percentage and validity, then generate a PDF.
+- The PDF is uploaded to the private `quotation-pdfs` Storage bucket. Only `super_admin` or `admin` can approve; approval is performed by `approve-quotation` and the `admin_approve_quotation` database RPC atomically records approval and audit history.
+- After approval, the admin screen opens WhatsApp addressed to the customer with the approved quotation summary and a seven-day signed PDF link. A staff member must review and press Send in WhatsApp; nothing is sent automatically.
+- Apply `202612240001_quotation_workflow.sql` after migrations 001-006. Deploy `submit-order-request` and `approve-quotation`. The first has `verify_jwt = false`; the second requires a valid admin session.
+- No customer-facing quotation is sent before explicit admin approval. The customer request is not an order confirmation, and no payment is collected by this workflow.
+- The current quotation editor supports one requested product line plus separate customisation, delivery, discount and tax adjustments. Multi-item baskets, customer accept/decline portal, automated expiry, email delivery, rate limiting and final end-to-end testing remain future enhancements.
