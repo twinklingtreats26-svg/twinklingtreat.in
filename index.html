@@ -162,6 +162,7 @@
         <label>Delivery address<textarea name="address" required minlength="8" maxlength="500" rows="3" autocomplete="street-address"></textarea></label>
         <label>Landmark (optional)<input name="landmark" maxlength="160"></label>
         <label>Preferred delivery date<input name="delivery_date" type="date" required></label>
+        <label>Coupon code (optional)<input name="coupon_code" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" placeholder="Enter a coupon code"></label>
         <label>Order note (optional)<textarea name="customer_note" maxlength="1000" rows="2"></textarea></label>
         <div id="checkoutValidation" role="status" aria-live="polite"></div>
         <button class="button button-dark full-button" type="submit">Check delivery & review order</button>
