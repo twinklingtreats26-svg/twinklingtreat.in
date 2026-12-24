@@ -74,7 +74,7 @@ Deno.serve(async req => {
     const todayDay = Date.parse(today + "T00:00:00Z");
     const minDays = Math.ceil(Number(settings.minimum_lead_hours) / 24);
     const maxDays = Number(settings.max_days_in_advance);
-    if (!Number.isFinite(requestedDay) ||
+    if (!Number.isFinite(requestedDay) || new Date(requestedDay).toISOString().slice(0, 10) !== date ||
         requestedDay < todayDay + minDays * 86400000 ||
         requestedDay > todayDay + maxDays * 86400000) {
       return json({ error: "The selected date is outside the current booking window." }, 400);
@@ -128,9 +128,17 @@ Deno.serve(async req => {
       return json({ error: "The order total is outside the allowed range." }, 400);
     }
 
+    const phoneDigits = phone.replace(/\D/g, "");
     const normalizedPhone = phone.startsWith("+")
-      ? phone.replace(/[ ()-]/g, "")
-      : "+91" + phone.replace(/\D/g, "");
+      ? "+" + phoneDigits
+      : phoneDigits.length === 10
+        ? "+91" + phoneDigits
+        : phoneDigits.length === 12 && phoneDigits.startsWith("91")
+          ? "+" + phoneDigits
+          : "";
+    if (!/^\+[1-9][0-9]{7,14}$/.test(normalizedPhone)) {
+      return json({ error: "Please enter a valid mobile number with country code if needed." }, 400);
+    }
     const { data: customer, error: customerError } = await db.from("customers")
       .upsert({ full_name: name, phone_e164: normalizedPhone, email: email || null },
         { onConflict: "phone_e164" })
