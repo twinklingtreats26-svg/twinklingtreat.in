@@ -36,6 +36,7 @@ Apply only after checking the target Supabase project and in this order:
 10. `202612240004_webhook_retry_safety.sql`
 11. `202612240005_customer_activity_crm.sql`
 12. `202612240006_enquiry_customer_link.sql`
+13. `202612240007_enquiry_rate_limiting.sql`
 
 Migration 004 revokes direct authenticated order updates and removes public access to the full `order_settings` row. Guest order creation is server-side only. Do not apply migrations blindly if the project schema differs.
 
@@ -65,7 +66,7 @@ The guest order function now creates an unpaid order request, snapshots catalogu
 - Test the customer-facing order tracking page with valid, expired and invalid tracking tokens.
 - Complete transactional checkout hardening, rate limiting/abuse controls and delivery capacity enforcement.
 - Apply and test migration 008 (inventory reservation) and migration 009 (coupon redemption) before enabling these workflows.
-- Implement safe enquiry-to-customer matching, notification delivery and consent-aware communication preferences; validate the CRM journey with test records.
+- Public enquiry endpoint now includes origin allowlisting, strict input validation and a server-side hashed-IP rate limit (5 submissions/hour); outbound notification provider and consent-aware delivery remain pending.
 - Finalize Razorpay order creation, payment verification, webhook idempotency/retries, failure/refund handling and settlement reconciliation.
 - Run end-to-end tests for storefront, quotations, admin permissions, delivery, inventory, coupons, tracking, payments and mobile accessibility.
 - Merge to `main` and publish only after explicit approval.
