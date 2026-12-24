@@ -20,6 +20,7 @@ Deno.serve(async req => {
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   let createdOrderId: string | null = null;
+  let couponFailure = false;
   try {
     const body = await req.json();
     const name = String(body.name || "").trim();
@@ -189,9 +190,9 @@ Deno.serve(async req => {
         p_order_id: order.id,
         p_code: couponCode
       });
-      if (couponError) throw new Error(couponError.message || "Coupon could not be applied.");
+      if (couponError) { couponFailure = true; throw new Error("Coupon could not be applied."); }
       const applied = Array.isArray(couponResult) ? couponResult[0] : couponResult;
-      if (!applied) throw new Error("Coupon could not be applied.");
+      if (!applied) { couponFailure = true; throw new Error("Coupon could not be applied."); }
       discountPaise = Number(applied.discount_paise) || 0;
       finalTotal = Number(applied.total_paise) || total;
     }
@@ -216,6 +217,6 @@ Deno.serve(async req => {
       await db.from("orders").delete().eq("id", createdOrderId);
     }
     console.error("create-guest-order failed:", error);
-    return json({ error: "We couldn't complete your order request. Please try again or contact the bakery." }, 500);
+    return json({ error: couponFailure ? "That coupon could not be applied. Please check the code, validity and usage limits." : "We couldn't complete your order request. Please try again or contact the bakery." }, couponFailure ? 400 : 500);
   }
 });
