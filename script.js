@@ -81,6 +81,10 @@ async function loadStorefrontCatalogue() {
       return { id:p.id, name:p.name, category:category || "Treats", description:p.description || "", tag:p.featured ? "Featured" : "", emoji:fallbackProducts[index % fallbackProducts.length]?.emoji || "🍰", imageUrl, imageAlt:photo?.alt_text || p.name, variants };
     });
     catalogueSource = "supabase";
+    const categories = [...new Set(products.map(p => p.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    $("#productFilters").innerHTML = ['All', ...categories].map(category => `<button class="filter-chip ${category === activeProductFilter ? "active" : ""}" data-filter="${escapeHTML(category)}">${category === "All" ? "All treats" : escapeHTML(category)}</button>`).join("");
+    if (activeProductFilter !== "All" && !categories.includes(activeProductFilter)) activeProductFilter = "All";
+    $("#productFilters").querySelector('[data-filter="All"]')?.classList.toggle("active", activeProductFilter === "All");
     renderProducts(activeProductFilter);
   } catch (error) {
     console.error("Could not load Supabase catalogue; showing the existing catalogue.", error);
@@ -200,7 +204,7 @@ $("#bagItems").addEventListener("click", event => {
 });
 $("#checkoutButton").addEventListener("click", () => {
   if (!bag.length) return;
-  const lines = bag.map(item => `• ${item.name} × ${item.quantity}`).join("\n");
+  const lines = bag.map(item => `• ${item.name} (${item.variantLabel}) × ${item.quantity}${item.unitPricePaise == null ? " · price on enquiry" : " · " + formatPrice(item.unitPricePaise) + " each"}`).join("\n");
   sendWhatsApp(`Hello Twinkling Treats! I'd like to enquire about an order:\n\n${lines}\n\nPlease share the pricing and availability. Thank you!`);
 });
 
