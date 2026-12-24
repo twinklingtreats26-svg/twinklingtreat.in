@@ -22,13 +22,14 @@ const supabaseClient = (() => {
   return window.supabase.createClient(cfg.url, cfg.publishableKey);
 })();
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&amp;","<": "&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
 let bag = [];
 let selectedProductId = null;
 let activeProductFilter = "All";
 let toastTimer;
+let checkoutDraft = null;
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
 
@@ -208,24 +209,84 @@ $("#checkoutDialog").addEventListener("click", event => { if (event.target === $
 const checkoutDate=$("#checkoutForm").elements.delivery_date;
 const nowLocal=new Date(); checkoutDate.min=[nowLocal.getFullYear(),String(nowLocal.getMonth()+1).padStart(2,"0"),String(nowLocal.getDate()).padStart(2,"0")].join("-");
 $("#checkoutForm").addEventListener("submit", async event => {
-  event.preventDefault(); if (!bag.length) return;
-  const form=event.currentTarget,data=formValues(form),status=$("#checkoutValidation"),button=form.querySelector('button[type="submit"]');
-  status.textContent="Checking delivery availability…"; button.disabled=true;
+  event.preventDefault();
+  if (!bag.length) return;
+  const form = event.currentTarget;
+  const data = formValues(form);
+  const status = $("#checkoutValidation");
+  const button = form.querySelector('button[type="submit"]');
+  status.textContent = "Checking delivery availability…";
+  button.disabled = true;
   try {
-    if (!supabaseClient) throw new Error("Delivery checking is temporarily unavailable. Please contact us on WhatsApp.");
-    const {data:zone,error:ze}=await supabaseClient.from("delivery_zones").select("name,delivery_fee_paise").eq("pin_code",data.pin_code.trim()).eq("active",true).maybeSingle();
-    if (ze) throw ze; if (!zone) throw new Error("Delivery is not currently available for this PIN code.");
-    const {data:blackout,error:be}=await supabaseClient.from("delivery_blackout_dates").select("delivery_date").eq("delivery_date",data.delivery_date).eq("active",true).maybeSingle();
-    if (be) throw be; if (blackout) throw new Error("That date is unavailable. Please choose another delivery date.");
-    const subtotal=bag.reduce((sum,item)=>sum+(Number(item.unitPricePaise)||0)*item.quantity,0),unknown=bag.some(item=>item.unitPricePaise==null),delivery=Number(zone.delivery_fee_paise)||0;
-    const lines=bag.map(item=>"• "+item.name+" — "+item.variantLabel+" × "+item.quantity+": "+(item.unitPricePaise==null?"price to confirm":formatPrice(item.unitPricePaise*item.quantity))).join("\n");
-    const totalText=unknown?"Final total to be confirmed":formatPrice(subtotal+delivery);
-    $("#checkoutReview").hidden=false;
-    $("#checkoutReview").innerHTML="<h3>Order review</h3><p><strong>Delivery zone:</strong> "+escapeHTML(zone.name)+"</p><p><strong>Delivery fee:</strong> "+formatPrice(delivery)+"</p><p><strong>Estimated total:</strong> "+totalText+"</p><p><strong>Delivery date:</strong> "+escapeHTML(data.delivery_date)+"</p><p>Online order creation and payment are not enabled yet. Send these details to the bakery to confirm your order.</p><button class=\"button button-dark full-button\" id=\"checkoutWhatsApp\" type=\"button\">Send order enquiry on WhatsApp</button>";
-    $("#checkoutWhatsApp").addEventListener("click",()=>sendWhatsApp("Hello Twinkling Treats! I would like to place an order.\n\nName: "+data.name+"\nPhone: "+data.phone+"\nEmail: "+(data.email||"Not provided")+"\nPIN: "+data.pin_code+"\nAddress: "+data.address+"\nLandmark: "+(data.landmark||"None")+"\nDelivery date: "+data.delivery_date+"\nNote: "+(data.customer_note||"None")+"\n\nItems:\n"+lines+"\nDelivery fee: "+formatPrice(delivery)+"\nEstimated total: "+totalText+"\n\nPlease confirm availability and next steps."));
-    status.textContent="Delivery is available for this PIN code.";
-  } catch(error) { status.textContent=error.message||"Unable to check delivery availability."; $("#checkoutReview").hidden=true; }
-  finally { button.disabled=false; }
+    if (!supabaseClient) throw new Error("Checkout is temporarily unavailable. Please contact us on WhatsApp.");
+    if (bag.some(item => !item.variantId || item.unitPricePaise == null)) {
+      throw new Error("One or more selected treats need a confirmed size and price. Please contact us for a quotation.");
+    }
+    const { data: zone, error: zoneError } = await supabaseClient.from("delivery_zones")
+      .select("name,delivery_fee_paise").eq("pin_code", data.pin_code.trim())
+      .eq("active", true).maybeSingle();
+    if (zoneError) throw zoneError;
+    if (!zone) throw new Error("Delivery is not currently available for this PIN code.");
+    const { data: blackout, error: blackoutError } = await supabaseClient.from("delivery_blackout_dates")
+      .select("delivery_date").eq("delivery_date", data.delivery_date)
+      .eq("active", true).maybeSingle();
+    if (blackoutError) throw blackoutError;
+    if (blackout) throw new Error("That date is unavailable. Please choose another delivery date.");
+
+    const subtotal = bag.reduce((sum, item) => sum + Number(item.unitPricePaise) * item.quantity, 0);
+    const delivery = Number(zone.delivery_fee_paise) || 0;
+    const totalText = formatPrice(subtotal + delivery);
+    checkoutDraft = data;
+    $("#checkoutReview").hidden = false;
+    $("#checkoutReview").innerHTML =
+      "<h3>Review your order request</h3>" +
+      "<p><strong>Delivery zone:</strong> " + escapeHTML(zone.name) + "</p>" +
+      "<p><strong>Delivery fee:</strong> " + formatPrice(delivery) + "</p>" +
+      "<p><strong>Estimated total:</strong> " + totalText + "</p>" +
+      "<p><strong>Preferred date:</strong> " + escapeHTML(data.delivery_date) + "</p>" +
+      "<p>Your order request will be saved for the bakery to review. This does not take payment or confirm the booking.</p>" +
+      '<button class="button button-dark full-button" id="placeOrderRequest" type="button">Submit order request</button>';
+    $("#placeOrderRequest").addEventListener("click", async () => {
+      const placeButton = $("#placeOrderRequest");
+      if (!checkoutDraft || !bag.length) return;
+      placeButton.disabled = true;
+      placeButton.textContent = "Submitting your request…";
+      status.textContent = "Creating your order request securely…";
+      try {
+        const { data: result, error } = await supabaseClient.functions.invoke("create-guest-order", {
+          body: {
+            ...checkoutDraft,
+            items: bag.map(item => ({ variant_id: item.variantId, quantity: item.quantity }))
+          }
+        });
+        if (error) throw error;
+        if (!result?.ok) throw new Error(result?.error || "Unable to submit your order request.");
+        const orderNumber = String(result.order_number);
+        const trackingToken = String(result.tracking_token || "");
+        $("#checkoutForm").hidden = true;
+        $("#checkoutReview").innerHTML =
+          "<h3>Thank you — your request is received!</h3>" +
+          "<p><strong>Order reference:</strong> " + escapeHTML(orderNumber) + "</p>" +
+          "<p><strong>Estimated total:</strong> " + formatPrice(result.total_paise) + "</p>" +
+          "<p>The bakery will review availability and contact you to confirm the order and payment. No payment has been taken.</p>" +
+          (trackingToken ? "<p><strong>Private tracking code:</strong><br><code>" + escapeHTML(trackingToken) + "</code></p><p>Please keep this code safe. It is needed to look up your order.</p>" : "");
+        status.textContent = "Order request submitted successfully.";
+        bag = [];
+        renderBag();
+      } catch (error) {
+        console.error("Guest order request failed:", error);
+        status.textContent = error.message || "Unable to submit your order request. Please try again.";
+        placeButton.disabled = false;
+        placeButton.textContent = "Try submitting again";
+      }
+    });
+    status.textContent = "Delivery is available. Please review and submit your order request.";
+  } catch (error) {
+    status.textContent = error.message || "Unable to check delivery availability.";
+    $("#checkoutReview").hidden = true;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $("#customCakeForm").addEventListener("submit", async event => {
