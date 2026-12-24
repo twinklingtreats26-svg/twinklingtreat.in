@@ -6,8 +6,8 @@ Run this against the linked Supabase project and the development branch only. Do
 
 - [ ] Pull the latest `implementation/supabase-foundation` branch.
 - [ ] Confirm the Supabase project ref is `nbpkaognxmrvxkgobngn`.
-- [ ] Confirm migrations 001–006 are already applied. If only those six are applied, apply 007–008 below in order.
-- [ ] Apply migrations 007–008:
+- [ ] Confirm migrations 001–006 are already applied. If only those six are applied, apply the remaining eight migrations below in order.
+- [ ] Apply the remaining migrations:
   - [ ] `202612240001_quotation_workflow.sql`
   - [ ] `202612240002_inventory_order_reservations.sql`
   - [ ] `202612240003_coupon_checkout_redemption.sql`
