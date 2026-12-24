@@ -109,7 +109,7 @@ function updateQuantity(id, delta) {
   const item = bag.find(product => String(product.id) === String(id));
   if (!item) return;
   item.quantity += delta;
-  if (item.quantity <= 0) bag = bag.filter(product => product.id !== Number(id));
+  if (item.quantity <= 0) bag = bag.filter(product => String(product.id) !== String(id));
   renderBag();
 }
 function renderBag() {
