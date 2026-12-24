@@ -33,13 +33,14 @@ Apply only after checking the target Supabase project and in this order:
 7. `202612240001_quotation_workflow.sql`
 8. `202612240002_inventory_order_reservations.sql`
 9. `202612240003_coupon_checkout_redemption.sql`
+10. `202612240004_webhook_retry_safety.sql`
 
 Migration 004 revokes direct authenticated order updates and removes public access to the full `order_settings` row. Guest order creation is server-side only. Do not apply migrations blindly if the project schema differs.
 
 ## Edge Functions
 - Deployed and confirmed by the project owner: `admin-order-transition`, `submit-enquiry`, `track-guest-order`.
 - Development code present but not yet deployed: `create-guest-order`, `submit-order-request`, `approve-quotation`.
-- `razorpay-webhook` remains held for the final payment stage.
+- `razorpay-webhook` code now verifies HMAC signatures with Web Crypto, claims events safely, retries failed/interrupted processing, and handles captured/failed payments. Deployment and sandbox testing remain held for the final payment stage; refund/dispute handling is still pending.
 
 The guest order function now creates an unpaid order request, snapshots catalogue prices, validates delivery zone/date and item variants, and returns an expiring private tracking token. It does not create a Razorpay order or collect payment. Deploy it only after pulling the latest development branch and reviewing the project configuration.
 
