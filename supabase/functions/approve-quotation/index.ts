@@ -1,9 +1,10 @@
 // Only super_admin/admin may approve a quotation. Database approval is atomic and audited.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const allowedOrigins=new Set(["https://twinklingtreat26-svg.github.io","http://127.0.0.1:5500","http://localhost:5500"]);
+const allowedOrigins=new Set(["https://twinklingtreats26-svg.github.io","https://twinklingtreat26-svg.github.io","http://127.0.0.1:5500","http://localhost:5500"]);
 Deno.serve(async req=>{
  const origin=req.headers.get("origin")||"";
- const headers={"Access-Control-Allow-Origin":allowedOrigins.has(origin)?origin:"https://twinklingtreat26-svg.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+ if(!allowedOrigins.has(origin))return new Response("Origin not allowed",{status:403});
+ const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
  if(req.method==="OPTIONS")return new Response("ok",{headers});
  if(req.method!=="POST")return Response.json({error:"Method not allowed"},{status:405,headers});
  try{
