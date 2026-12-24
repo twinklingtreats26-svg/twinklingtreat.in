@@ -59,8 +59,8 @@ function renderProducts(filter="All") {
       </button>
       <div class="product-info">
         <h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.description || "")}</p>
-        <div class="product-actions"><span class="price-enquiry">Price on enquiry</span>
-          <button class="small-button" type="button" data-add="${escapeHTML(product.id)}">Add to bag +</button>
+        <div class="product-actions"><span class="price-enquiry">${product.variants?.length ? "From " + formatPrice(Math.min(...product.variants.map(v => v.price_paise))) : "Price on enquiry"}</span>
+          <button class="small-button" type="button" data-details="${escapeHTML(product.id)}">Choose size +</button>
         </div>
       </div>
     </article>`).join("");
@@ -86,30 +86,40 @@ async function loadStorefrontCatalogue() {
     console.error("Could not load Supabase catalogue; showing the existing catalogue.", error);
   }
 }
+function formatPrice(paise) { return new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",maximumFractionDigits:0}).format((Number(paise)||0)/100); }
 function openProductDetails(id) {
   const product = products.find(item => String(item.id) === String(id));
   if (!product) return;
   selectedProductId = product.id;
-  $("#dialogArt").textContent = product.emoji;
+  const art = $("#dialogArt");
+  if (product.imageUrl) art.innerHTML = `<img src="${escapeHTML(product.imageUrl)}" alt="${escapeHTML(product.imageAlt || product.name)}">`;
+  else art.textContent = product.emoji || "🍰";
   $("#dialogCategory").textContent = product.category;
   $("#dialogName").textContent = product.name;
   $("#dialogDescription").textContent = product.description;
+  const selector = $("#dialogVariant");
+  const variants = product.variants || [];
+  selector.innerHTML = variants.length ? variants.map(v => `<option value="${escapeHTML(v.id)}">${escapeHTML(v.label)} · ${formatPrice(v.price_paise)}</option>`).join("") : '<option value="">Price and size on enquiry</option>';
+  $("#dialogPrice").textContent = variants.length ? formatPrice(variants[0].price_paise) : "Price on enquiry";
+  selector.onchange = () => { const v=variants.find(x=>String(x.id)===selector.value); $("#dialogPrice").textContent=v?formatPrice(v.price_paise):"Price on enquiry"; };
   $("#productDialog").showModal();
 }
-function addToBag(id) {
+function addToBag(id, variantId = null) {
   const product = products.find(item => String(item.id) === String(id));
   if (!product) return;
-  const existing = bag.find(item => String(item.id) === String(product.id));
+  const variant = (product.variants || []).find(v => String(v.id) === String(variantId)) || (product.variants || [])[0] || null;
+  const key = variant ? String(variant.id) : String(product.id);
+  const existing = bag.find(item => item.bagKey === key);
   if (existing) existing.quantity += 1;
-  else bag.push({...product, quantity:1});
+  else bag.push({...product, bagKey:key, variantId:variant?.id || null, variantLabel:variant?.label || "Size to be confirmed", unitPricePaise:variant?.price_paise ?? null, quantity:1});
   renderBag();
-  showToast(`${product.name} added to your bag.`);
+  showToast(`${product.name}${variant ? " · " + variant.label : ""} added to your bag.`);
 }
 function updateQuantity(id, delta) {
-  const item = bag.find(product => String(product.id) === String(id));
+  const item = bag.find(product => product.bagKey === String(id));
   if (!item) return;
   item.quantity += delta;
-  if (item.quantity <= 0) bag = bag.filter(product => String(product.id) !== String(id));
+  if (item.quantity <= 0) bag = bag.filter(product => product.bagKey !== String(id));
   renderBag();
 }
 function renderBag() {
@@ -123,11 +133,11 @@ function renderBag() {
     return;
   }
   $("#bagItems").innerHTML = bag.map(item => `
-    <div class="bag-line"><div class="bag-emoji">${item.emoji}</div>
-      <div><h4>${item.name}</h4><small>Price confirmed on enquiry</small>
-        <div class="quantity"><button type="button" data-quantity="${item.id}" data-delta="-1" aria-label="Decrease ${item.name}">−</button>
-        <span>${item.quantity}</span><button type="button" data-quantity="${item.id}" data-delta="1" aria-label="Increase ${item.name}">+</button></div>
-      </div><button class="remove-item" type="button" data-remove="${item.id}">Remove</button>
+    <div class="bag-line"><div class="bag-emoji">${item.emoji || "🍰"}</div>
+      <div><h4>${escapeHTML(item.name)}</h4><small>${escapeHTML(item.variantLabel || "Size to be confirmed")} · ${item.unitPricePaise == null ? "Price on enquiry" : formatPrice(item.unitPricePaise)}</small>
+        <div class="quantity"><button type="button" data-quantity="${escapeHTML(item.bagKey)}" data-delta="-1" aria-label="Decrease ${escapeHTML(item.name)}">−</button>
+        <span>${item.quantity}</span><button type="button" data-quantity="${escapeHTML(item.bagKey)}" data-delta="1" aria-label="Increase ${escapeHTML(item.name)}">+</button></div>
+      </div><button class="remove-item" type="button" data-remove="${escapeHTML(item.bagKey)}">Remove</button>
     </div>`).join("");
   $("#bagSummary").textContent = `${count} item(s) selected · We'll confirm pricing and availability with you.`;
   $("#checkoutButton").disabled = false;
@@ -172,7 +182,7 @@ $("#productDialog").addEventListener("click", event => {
   if (event.target === $("#productDialog")) $("#productDialog").close();
 });
 $("#dialogAdd").addEventListener("click", () => {
-  if (selectedProductId !== null) addToBag(selectedProductId);
+  if (selectedProductId !== null) addToBag(selectedProductId, $("#dialogVariant").value);
   $("#productDialog").close();
 });
 
@@ -184,7 +194,7 @@ $("#bagItems").addEventListener("click", event => {
   const removeButton = event.target.closest("[data-remove]");
   if (quantityButton) updateQuantity(quantityButton.dataset.quantity, Number(quantityButton.dataset.delta));
   if (removeButton) {
-    bag = bag.filter(item => String(item.id) !== String(removeButton.dataset.remove));
+    bag = bag.filter(item => item.bagKey !== String(removeButton.dataset.remove));
     renderBag();
   }
 });
