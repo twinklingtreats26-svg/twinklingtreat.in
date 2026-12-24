@@ -29,6 +29,7 @@ Deno.serve(async req => {
     const address = String(body.address || "").trim();
     const landmark = String(body.landmark || "").trim();
     const customerNote = String(body.customer_note || "").trim();
+    const couponCode = String(body.coupon_code || "").trim().toUpperCase();
     const date = String(body.delivery_date || "");
     const items = Array.isArray(body.items) ? body.items : [];
 
@@ -37,6 +38,7 @@ Deno.serve(async req => {
         !/^[1-9][0-9]{5}$/.test(pin) ||
         address.length < 8 || address.length > 500 ||
         landmark.length > 160 || customerNote.length > 1000 ||
+        (couponCode && !/^[A-Z0-9_-]{3,40}$/.test(couponCode)) ||
         items.length < 1 || items.length > 30) {
       return json({ error: "Please check your contact, delivery and cart details." }, 400);
     }
@@ -180,11 +182,28 @@ Deno.serve(async req => {
     });
     if (historyError) throw new Error("Unable to complete the order record.");
 
+    let finalTotal = total;
+    let discountPaise = 0;
+    if (couponCode) {
+      const { data: couponResult, error: couponError } = await db.rpc("apply_coupon_to_order", {
+        p_order_id: order.id,
+        p_code: couponCode
+      });
+      if (couponError) throw new Error(couponError.message || "Coupon could not be applied.");
+      const applied = Array.isArray(couponResult) ? couponResult[0] : couponResult;
+      if (!applied) throw new Error("Coupon could not be applied.");
+      discountPaise = Number(applied.discount_paise) || 0;
+      finalTotal = Number(applied.total_paise) || total;
+    }
+
     return json({
       ok: true,
       order_number: order.order_number,
       tracking_token: trackingToken,
-      total_paise: total,
+      subtotal_paise: subtotal,
+      discount_paise: discountPaise,
+      delivery_fee_paise: deliveryFee,
+      total_paise: finalTotal,
       payment_status: "pending",
       message: "Your order request has been received. The bakery will confirm availability and payment."
     });
