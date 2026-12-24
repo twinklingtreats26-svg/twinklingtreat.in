@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
   <script src="feedback-config.js"></script>
   <script src="script.js" defer></script>
 </head>
@@ -75,7 +77,7 @@
           <button class="filter-chip" data-filter="Chocolates">Chocolates</button>
         </div>
         <div class="product-grid" id="productGrid"></div>
-        <p class="price-note">All treats are made to order. Select a product to enquire about flavours, sizes and current pricing.</p>
+        <p class="price-note">Choose a priced size to add a treat to your bag. Custom designs and unpriced items can be enquired about directly.</p>
       </div>
     </section>
 
@@ -88,13 +90,15 @@
           <div class="form-heading"><span>01 / 02</span><h3>Let's create your cake</h3></div>
           <div class="form-grid">
             <label>Your name<input name="name" required placeholder="Your name"></label>
+            <label>Phone number<input name="phone" type="tel" required minlength="8" maxlength="20" placeholder="Your contact number"></label>
+            <label>Email (optional)<input name="email" type="email" placeholder="you@example.com"></label>
             <label>Occasion<select name="occasion" required><option value="">Choose occasion</option><option>Birthday</option><option>Anniversary</option><option>Baby shower</option><option>Wedding</option><option>Corporate celebration</option><option>Other</option></select></label>
             <label>Flavour preference<select name="flavour"><option value="">Help me choose</option><option>Chocolate truffle</option><option>Pistachio</option><option>Mocha</option><option>Rasmalai</option><option>Custom flavour</option></select></label>
             <label>Cake weight<select name="weight"><option value="">Select weight</option><option>Half kg</option><option>1 kg</option><option>1.5 kg</option><option>2 kg</option><option>Above 2 kg</option><option>Not sure yet</option></select></label>
             <label class="full-field">Preferred date<input name="date" type="date" id="cakeDate"></label>
             <label class="full-field">Theme / design / other details<textarea name="details" rows="3" placeholder="Tell us about colours, theme, inspiration or delivery requirements..."></textarea></label>
           </div>
-          <button class="button button-dark full-button" type="submit">Send cake enquiry via WhatsApp <span>↗</span></button>
+          <button class="button button-dark full-button" type="submit">Send cake enquiry <span>↗</span></button>
           <small class="form-disclaimer">This enquiry is not a confirmed booking. We'll contact you to confirm availability and pricing.</small>
         </form>
       </div>
@@ -136,18 +140,39 @@
     </div></section>
   </main>
 
-  <footer><a class="brand footer-brand" href="#home"><span class="brand-name">twinkling treats</span><span class="brand-tag">BAKED WITH LOVE</span></a><p>HANDCRAFTED WITH LOVE · PUNE, INDIA</p><p>© <span id="year"></span> Twinkling Treats. All rights reserved.</p></footer>
+  <footer><a class="brand footer-brand" href="#home"><span class="brand-name">twinkling treats</span><span class="brand-tag">BAKED WITH LOVE</span></a><p><a href="track-order.html">Track an order</a> · HANDCRAFTED WITH LOVE · PUNE, INDIA</p><p>© <span id="year"></span> Twinkling Treats. All rights reserved.</p></footer>
 
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="bag-drawer" id="bagDrawer" aria-label="Shopping bag" aria-hidden="true">
     <div class="drawer-header"><div><p class="eyebrow">Your selection</p><h2>Your bag</h2></div><button id="closeBag" aria-label="Close bag">×</button></div>
     <div class="bag-items" id="bagItems"></div>
-    <div class="drawer-footer"><p id="bagSummary">Your bag is waiting for something sweet.</p><button class="button button-dark full-button" id="checkoutButton">Enquire via WhatsApp ↗</button><small>Prices and availability will be confirmed before your order is accepted.</small></div>
+    <div class="drawer-footer"><p id="bagSummary">Your bag is waiting for something sweet.</p><button class="button button-dark full-button" id="checkoutButton">Proceed to checkout</button><small>Submit an order request for the bakery to review. Payment will be arranged after confirmation.</small></div>
   </aside>
 
+  <dialog class="checkout-dialog" id="checkoutDialog">
+    <button class="dialog-close" id="closeCheckout" aria-label="Close checkout">×</button>
+    <div class="checkout-content">
+      <p class="eyebrow">Almost something lovely</p><h2>Delivery details</h2>
+      <p>Enter your details to check delivery availability. No payment will be taken in this development stage.</p>
+      <form id="checkoutForm" class="custom-form">
+        <label>Full name<input name="name" required minlength="2" maxlength="120" autocomplete="name"></label>
+        <label>Mobile number<input name="phone" type="tel" required minlength="8" maxlength="20" autocomplete="tel"></label>
+        <label>Email (optional)<input name="email" type="email" autocomplete="email"></label>
+        <label>PIN code<input name="pin_code" inputmode="numeric" pattern="[1-9][0-9]{5}" minlength="6" maxlength="6" required autocomplete="postal-code"></label>
+        <label>Delivery address<textarea name="address" required minlength="8" maxlength="500" rows="3" autocomplete="street-address"></textarea></label>
+        <label>Landmark (optional)<input name="landmark" maxlength="160"></label>
+        <label>Preferred delivery date<input name="delivery_date" type="date" required></label>
+        <label>Coupon code (optional)<input name="coupon_code" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" placeholder="Enter a coupon code"></label>
+        <label>Order note (optional)<textarea name="customer_note" maxlength="1000" rows="2"></textarea></label>
+        <div id="checkoutValidation" role="status" aria-live="polite"></div>
+        <button class="button button-dark full-button" type="submit">Check delivery & review order</button>
+      </form>
+      <div id="checkoutReview" hidden></div>
+    </div>
+  </dialog>
   <dialog class="product-dialog" id="productDialog">
     <button class="dialog-close" id="closeProductDialog" aria-label="Close product details">×</button>
-    <div class="dialog-art" id="dialogArt"></div><div class="dialog-copy"><p class="eyebrow" id="dialogCategory"></p><h2 id="dialogName"></h2><p id="dialogDescription"></p><p class="dialog-price">Price and size options available on enquiry.</p><button class="button button-dark" id="dialogAdd">Add to bag <span>＋</span></button></div>
+    <div class="dialog-art" id="dialogArt"></div><div class="dialog-copy"><p class="eyebrow" id="dialogCategory"></p><h2 id="dialogName"></h2><p id="dialogDescription"></p><label class="variant-picker" for="dialogVariant">Choose size</label><select id="dialogVariant" class="variant-select" aria-label="Choose product size"></select><p class="dialog-price" id="dialogPrice">Price on enquiry</p><button class="button button-dark" id="dialogAdd">Add to bag <span>＋</span></button></div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <a class="whatsapp-float" id="whatsappFloat" href="#contact" aria-label="Contact Twinkling Treats on WhatsApp">✆</a>

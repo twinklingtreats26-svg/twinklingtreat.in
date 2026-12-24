@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Customer Activity | Twinkling Treats</title>
+<link rel="stylesheet" href="admin.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/supabase-config.js"></script>
+<script src="../js/admin-customer-activity.js" defer></script>
+</head>
+<body class="admin-body">
+<header class="admin-header">
+<a class="brand" href="../index.html">Twinkling Treats</a>
+<nav class="admin-nav">
+<a href="dashboard.html">Dashboard</a><a href="enquiries.html">Enquiries</a>
+<a href="quotations.html">Quotations</a><a href="customers.html">Customers</a>
+<a aria-current="page" href="customer-activity.html">Customer activity</a>
+<a href="delivery.html">Delivery</a><a href="inventory-coupons.html">Inventory & coupons</a>
+<a href="payments.html">Payments & reports</a>
+</nav>
+<div class="header-actions"><span id="admin-identity" class="muted"></span><button id="logout-button" class="secondary" type="button">Sign out</button></div>
+</header>
+<main class="admin-main">
+<div class="page-heading"><div><p class="eyebrow">CUSTOMER RELATIONSHIPS</p><h1>Customer activity</h1>
+<p class="muted">Record customer conversations and schedule follow-ups.</p></div>
+<button id="refresh-button" class="secondary" type="button">Refresh</button></div>
+<p id="page-message" class="message" role="status" aria-live="polite"></p>
+<section class="panel">
+<div class="crm-toolbar">
+<label>Select customer<select id="customer-select"><option value="">Choose a customer</option></select></label>
+</div>
+<div id="customer-summary" class="small muted">Choose a customer to view their activity history.</div>
+</section>
+<section class="panel"><h2>Upcoming follow-ups</h2><div class="table-wrap"><table><thead><tr><th>Due</th><th>Customer</th><th>Type</th><th>Next step</th></tr></thead><tbody id="followups-body"><tr><td colspan="4">Loading follow-ups…</td></tr></tbody></table></div></section>
+<section class="panel">
+<h2>Record an interaction</h2>
+<form id="interaction-form" class="form-grid">
+<label>Interaction type<select id="interaction-type" required>
+<option value="whatsapp">WhatsApp</option><option value="call">Phone call</option>
+<option value="email">Email</option><option value="in_person">In person</option>
+<option value="order_update">Order update</option><option value="quotation">Quotation discussion</option>
+<option value="other">Other</option></select></label>
+<label>Follow-up date and time (optional)<input id="follow-up" type="datetime-local"></label>
+<label class="full-width">Summary<textarea id="summary" rows="3" maxlength="2000" required placeholder="What was discussed?"></textarea></label>
+<label class="full-width">Outcome / next step<textarea id="outcome" rows="2" maxlength="500" placeholder="Agreed action or next step"></textarea></label>
+<div><button type="submit" id="save-interaction">Save interaction</button></div>
+</form>
+</section>
+<section class="panel">
+<h2>Activity history</h2>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Summary</th><th>Outcome / next step</th><th>Follow-up</th></tr></thead>
+<tbody id="activity-body"><tr><td colspan="5">Select a customer.</td></tr></tbody></table></div>
+<p class="small muted">Activity entries are append-only. Correct mistakes by adding a clarifying entry so the history remains auditable.</p>
+</section>
+</main>
+</body></html>

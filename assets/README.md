@@ -1,0 +1,1 @@
+Place the official Twinkling Treats logo here as `TT-Logo.webp`. The quotation PDF generator loads it from this path and embeds it at the top of each PDF. Keep the original transparent WebP file; do not rename it.
