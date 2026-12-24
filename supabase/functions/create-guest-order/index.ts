@@ -142,16 +142,32 @@ Deno.serve(async req => {
     if (!/^\+[1-9][0-9]{7,14}$/.test(normalizedPhone)) {
       return json({ error: "Please enter a valid mobile number with country code if needed." }, 400);
     }
-    const { data: customer, error: customerError } = await db.from("customers")
-      .upsert({ full_name: name, phone_e164: normalizedPhone, email: email || null },
-        { onConflict: "phone_e164" })
-      .select("id").single();
-    if (customerError || !customer) throw new Error("Unable to save customer details.");
+    // Do not let an unauthenticated guest overwrite an existing CRM profile
+    // merely by entering somebody else's phone number.
+    const { data: existingCustomer, error: lookupError } = await db.from("customers")
+      .select("id").eq("phone_e164", normalizedPhone).maybeSingle();
+    if (lookupError) throw new Error("Unable to look up customer details.");
+    let customerId = existingCustomer?.id || null;
+    if (!customerId) {
+      const { data: insertedCustomer, error: insertCustomerError } = await db.from("customers")
+        .insert({ full_name: name, phone_e164: normalizedPhone, email: email || null })
+        .select("id").single();
+      if (insertCustomerError?.code === "23505") {
+        const { data: racedCustomer, error: racedLookupError } = await db.from("customers")
+          .select("id").eq("phone_e164", normalizedPhone).maybeSingle();
+        if (racedLookupError || !racedCustomer) throw new Error("Unable to save customer details.");
+        customerId = racedCustomer.id;
+      } else if (insertCustomerError || !insertedCustomer) {
+        throw new Error("Unable to save customer details.");
+      } else {
+        customerId = insertedCustomer.id;
+      }
+    }
 
     const trackingToken = crypto.randomUUID() + "." + crypto.randomUUID();
     const trackingHash = await sha256(trackingToken);
     const { data: order, error: orderError } = await db.from("orders").insert({
-      customer_id: customer.id,
+      customer_id: customerId,
       customer_name_snapshot: name,
       customer_phone_snapshot: normalizedPhone,
       customer_email_snapshot: email || null,
