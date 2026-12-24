@@ -14,7 +14,7 @@ This branch is isolated from `main`. Changes here are not live until a separatel
 - Catalogue, roles, customers, orders, payments, delivery zones, blackout dates and audit schema.
 - Admin sign-in, catalogue editor, categories, variants and product image uploads.
 - Enquiry CRM with explicit enquiry-to-customer linking, customer directory with internal segmentation tags, and append-only customer interaction timeline with an upcoming/overdue follow-up queue.
-- Delivery-zone, blackout-date and booking-settings administration.
+- Delivery-zone, blackout-date and booking-settings administration, including an atomic per-day order cap (0 = unlimited). Guest checkout reserves a date slot server-side; cancellation releases it. Quotation requests do not consume order capacity.
 - Inventory tracking, stock adjustment RPC, movement history and order-confirmation stock reservation/cancellation release.
 - Coupon administration and atomic server-side checkout validation/redemption with total-use and per-customer limits.
 - Payment ledger and reporting screen; settlement reconciliation remains pending.
@@ -37,6 +37,7 @@ Apply only after checking the target Supabase project and in this order:
 11. `202612240005_customer_activity_crm.sql`
 12. `202612240006_enquiry_customer_link.sql`
 13. `202612240007_enquiry_rate_limiting.sql` (shared rate-limit RPC for public forms)
+14. `202612240008_daily_order_capacity.sql` (atomic daily capacity reservations and cancellation release)
 
 Migration 004 revokes direct authenticated order updates and removes public access to the full `order_settings` row. Guest order creation is server-side only. Do not apply migrations blindly if the project schema differs.
 
@@ -64,7 +65,7 @@ The guest order function now creates an unpaid order request, snapshots catalogu
 ## Remaining before production
 - Apply and verify the quotation migration; deploy and test the quotation and guest-order functions.
 - Test the customer-facing order tracking page with valid, expired and invalid tracking tokens.
-- Complete transactional checkout hardening and delivery capacity enforcement. Enquiry abuse controls are implemented in migration `202612240007_enquiry_rate_limiting.sql` and the updated `submit-enquiry` function, but still require deployment and verification.
+- Apply and verify migration `202612240008_daily_order_capacity.sql`; test simultaneous checkouts against a one-order daily cap and verify cancellation releases the slot. The checkout Edge Function must be redeployed with the reservation RPC call.
 - Apply and test migration 008 (inventory reservation) and migration 009 (coupon redemption) before enabling these workflows.
 - Public enquiry endpoint now includes origin allowlisting, strict input validation, a 12 KB payload limit and a server-side hashed-IP rate limit (5 submissions/hour). Guest checkout and order-request intake also have origin allowlists, payload limits and a shared hashed-IP rate limiter (3 submissions/hour each). Admin order transitions use an origin allowlist and sanitized errors. Apply migration `202612240007_enquiry_rate_limiting.sql` and redeploy the updated functions before relying on these controls; outbound notification provider and consent-aware delivery remain pending.
 - Finalize Razorpay order creation, payment verification, webhook idempotency/retries, failure/refund handling and settlement reconciliation.
