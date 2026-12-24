@@ -111,31 +111,61 @@ using (bucket_id='quotation-pdfs' and public.has_role(array['super_admin','admin
 -- Atomic approval: only an authenticated administrator verified by the Edge Function may invoke this service-role RPC.
 create or replace function public.admin_approve_quotation(p_quotation_id uuid,p_actor uuid)
 returns void language plpgsql security definer set search_path=''
-as $
-declare v_request_id uuid; v_status public.quotation_status; v_pdf text; v_total integer; v_valid date; v_subtotal integer; v_advance integer; v_advance_percent integer; v_items_total bigint; v_item_count integer;
+as $quotation$
+declare
+  v_request_id uuid;
+  v_status public.quotation_status;
+  v_pdf text;
+  v_total integer;
+  v_valid date;
+  v_subtotal integer;
+  v_advance integer;
+  v_advance_percent integer;
+  v_items_total bigint;
+  v_item_count integer;
 begin
   if p_actor is null or not exists(
-    select 1 from public.user_roles ur where ur.user_id=p_actor
+    select 1 from public.user_roles ur
+    where ur.user_id=p_actor
       and ur.role in ('super_admin'::public.app_role,'admin'::public.app_role)
-  ) then raise exception 'Only an administrator can approve quotations'; end if;
-  select request_id,status,pdf_path,total_paise,valid_until
-    into v_request_id,v_status,v_pdf,v_total,v_valid
+  ) then
+    raise exception 'Only an administrator can approve quotations';
+  end if;
+
+  select request_id,status,pdf_path,total_paise,valid_until,subtotal_paise,advance_paise,advance_percent
+    into v_request_id,v_status,v_pdf,v_total,v_valid,v_subtotal,v_advance,v_advance_percent
     from public.quotations where id=p_quotation_id for update;
   if not found then raise exception 'Quotation not found'; end if;
   if v_status<>'draft' then raise exception 'Only draft quotations can be approved'; end if;
-  if v_pdf is null or right(v_pdf,4)<>'.pdf' then raise exception 'Generate and upload the PDF before approval'; end if;\n  if not exists(select 1 from storage.objects so where so.bucket_id='quotation-pdfs' and so.name=v_pdf) then raise exception 'The quotation PDF could not be found in private storage'; end if;
-  if v_total<=0 then raise exception 'Quotation total must be greater than zero'; end if;
-  if v_valid < (now() at time zone 'Asia/Kolkata')::date then raise exception 'Quotation validity date has passed'; end if;
-  if not exists(select 1 from public.quotation_items qi where qi.quotation_id=p_quotation_id) then
-    raise exception 'Add at least one quotation item';
+  if v_pdf is null or right(v_pdf,4)<>'.pdf' then raise exception 'Generate and upload the PDF before approval'; end if;
+  if not exists(
+    select 1 from storage.objects so
+    where so.bucket_id='quotation-pdfs' and so.name=v_pdf
+  ) then
+    raise exception 'The quotation PDF could not be found in private storage';
   end if;
-  update public.quotations set status='approved',approved_by=p_actor,approved_at=now(),updated_at=now()
+  if v_total<=0 then raise exception 'Quotation total must be greater than zero'; end if;
+  if v_valid < (now() at time zone 'Asia/Kolkata')::date then
+    raise exception 'Quotation validity date has passed';
+  end if;
+
+  select coalesce(sum(qi.line_total_paise),0),count(*)
+    into v_items_total,v_item_count
+    from public.quotation_items qi where qi.quotation_id=p_quotation_id;
+  if v_item_count=0 then raise exception 'Add at least one quotation item'; end if;
+  if v_items_total<>v_subtotal then raise exception 'Quotation line items do not match the saved subtotal'; end if;
+  if v_advance<>round(v_total*v_advance_percent/100.0)::integer then
+    raise exception 'Advance amount does not match the selected percentage';
+  end if;
+
+  update public.quotations
+    set status='approved',approved_by=p_actor,approved_at=now(),updated_at=now()
     where id=p_quotation_id;
   update public.order_requests set status='approved',updated_at=now() where id=v_request_id;
   insert into public.admin_activity_logs(admin_id,action,entity_type,entity_id,metadata)
     values(p_actor,'quotation.approved','quotation',p_quotation_id::text,jsonb_build_object('total_paise',v_total));
 end;
-$;
+$quotation$;
 revoke all on function public.admin_approve_quotation(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.admin_approve_quotation(uuid,uuid) to service_role;
 
