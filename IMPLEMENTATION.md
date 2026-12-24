@@ -41,7 +41,7 @@ Apply only after checking the target Supabase project and in this order:
 Migration 004 revokes direct authenticated order updates and removes public access to the full `order_settings` row. Guest order creation is server-side only. Do not apply migrations blindly if the project schema differs.
 
 ## Edge Functions
-- Previously deployed and confirmed by the project owner: `admin-order-transition`, `submit-enquiry`, `track-guest-order`. The latest `submit-enquiry` source now includes stricter CORS, payload validation and rate limiting; redeploy it after applying migration 013.
+- Previously deployed and confirmed by the project owner: `admin-order-transition`, `submit-enquiry`, `track-guest-order`. The latest `submit-enquiry` source now includes stricter CORS, payload validation and rate limiting; redeploy it after applying migration `202612240007_enquiry_rate_limiting.sql`.
 - Development code present but not yet deployed: `create-guest-order`, `submit-order-request`, `approve-quotation`.
 - `razorpay-webhook` code now verifies HMAC signatures with Web Crypto, claims events safely, retries failed/interrupted processing, and handles captured/failed payments. Deployment and sandbox testing remain held for the final payment stage; refund/dispute handling is still pending.
 
@@ -64,9 +64,9 @@ The guest order function now creates an unpaid order request, snapshots catalogu
 ## Remaining before production
 - Apply and verify the quotation migration; deploy and test the quotation and guest-order functions.
 - Test the customer-facing order tracking page with valid, expired and invalid tracking tokens.
-- Complete transactional checkout hardening and delivery capacity enforcement. Enquiry abuse controls are implemented in migration 013 and the updated `submit-enquiry` function, but still require deployment and verification.
+- Complete transactional checkout hardening and delivery capacity enforcement. Enquiry abuse controls are implemented in migration `202612240007_enquiry_rate_limiting.sql` and the updated `submit-enquiry` function, but still require deployment and verification.
 - Apply and test migration 008 (inventory reservation) and migration 009 (coupon redemption) before enabling these workflows.
-- Public enquiry endpoint now includes origin allowlisting, strict input validation, a 12 KB payload limit and a server-side hashed-IP rate limit (5 submissions/hour). Apply migration 013 and redeploy the function before relying on these controls; outbound notification provider and consent-aware delivery remain pending.
+- Public enquiry endpoint now includes origin allowlisting, strict input validation, a 12 KB payload limit and a server-side hashed-IP rate limit (5 submissions/hour). Apply migration `202612240007_enquiry_rate_limiting.sql` and redeploy the function before relying on these controls; outbound notification provider and consent-aware delivery remain pending.
 - Finalize Razorpay order creation, payment verification, webhook idempotency/retries, failure/refund handling and settlement reconciliation.
 - Run end-to-end tests for storefront, quotations, admin permissions, delivery, inventory, coupons, tracking, payments and mobile accessibility.
 - Merge to `main` and publish only after explicit approval.
