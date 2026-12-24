@@ -146,9 +146,29 @@
   <aside class="bag-drawer" id="bagDrawer" aria-label="Shopping bag" aria-hidden="true">
     <div class="drawer-header"><div><p class="eyebrow">Your selection</p><h2>Your bag</h2></div><button id="closeBag" aria-label="Close bag">×</button></div>
     <div class="bag-items" id="bagItems"></div>
-    <div class="drawer-footer"><p id="bagSummary">Your bag is waiting for something sweet.</p><button class="button button-dark full-button" id="checkoutButton">Enquire via WhatsApp ↗</button><small>Prices and availability will be confirmed before your order is accepted.</small></div>
+    <div class="drawer-footer"><p id="bagSummary">Your bag is waiting for something sweet.</p><button class="button button-dark full-button" id="checkoutButton">Proceed to checkout</button><small>Checkout details can be prepared now. Online payment will be enabled after payment setup.</small></div>
   </aside>
 
+  <dialog class="checkout-dialog" id="checkoutDialog">
+    <button class="dialog-close" id="closeCheckout" aria-label="Close checkout">×</button>
+    <div class="checkout-content">
+      <p class="eyebrow">Almost something lovely</p><h2>Delivery details</h2>
+      <p>Enter your details to check delivery availability. No payment will be taken in this development stage.</p>
+      <form id="checkoutForm" class="custom-form">
+        <label>Full name<input name="name" required minlength="2" maxlength="120" autocomplete="name"></label>
+        <label>Mobile number<input name="phone" type="tel" required minlength="8" maxlength="20" autocomplete="tel"></label>
+        <label>Email (optional)<input name="email" type="email" autocomplete="email"></label>
+        <label>PIN code<input name="pin_code" inputmode="numeric" pattern="[1-9][0-9]{5}" minlength="6" maxlength="6" required autocomplete="postal-code"></label>
+        <label>Delivery address<textarea name="address" required minlength="8" maxlength="500" rows="3" autocomplete="street-address"></textarea></label>
+        <label>Landmark (optional)<input name="landmark" maxlength="160"></label>
+        <label>Preferred delivery date<input name="delivery_date" type="date" required></label>
+        <label>Order note (optional)<textarea name="customer_note" maxlength="1000" rows="2"></textarea></label>
+        <div id="checkoutValidation" role="status" aria-live="polite"></div>
+        <button class="button button-dark full-button" type="submit">Check delivery & review order</button>
+      </form>
+      <div id="checkoutReview" hidden></div>
+    </div>
+  </dialog>
   <dialog class="product-dialog" id="productDialog">
     <button class="dialog-close" id="closeProductDialog" aria-label="Close product details">×</button>
     <div class="dialog-art" id="dialogArt"></div><div class="dialog-copy"><p class="eyebrow" id="dialogCategory"></p><h2 id="dialogName"></h2><p id="dialogDescription"></p><label class="variant-picker" for="dialogVariant">Choose size</label><select id="dialogVariant" class="variant-select" aria-label="Choose product size"></select><p class="dialog-price" id="dialogPrice">Price on enquiry</p><button class="button button-dark" id="dialogAdd">Add to bag <span>＋</span></button></div>
