@@ -3,7 +3,7 @@
 const BUSINESS_WHATSAPP = "917709546605"; // Example: 919876543210 (country code + number, digits only)
 const INSTAGRAM_URL = "https://www.instagram.com/twinklingtreats.official/";
 
-const products = [
+const fallbackProducts = [
   {id:1,name:"Chocolate Truffle Cake",category:"Cakes",emoji:"🎂",description:"A rich, chocolatey celebration favourite. Available in multiple sizes.",tag:"Bestseller"},
   {id:2,name:"Pistachio Cake",category:"Cakes",emoji:"🍰",description:"A delicate nutty treat for celebrations and special moments.",tag:"Customer favourite"},
   {id:3,name:"Mocha Cake",category:"Cakes",emoji:"🧁",description:"A smooth coffee and chocolate combination for grown-up cravings.",tag:""},
@@ -14,9 +14,20 @@ const products = [
   {id:8,name:"Choco Chip Cookies",category:"Cookies",emoji:"🍪",description:"Golden, buttery cookies dotted with chocolate.",tag:""},
   {id:9,name:"Handcrafted Chocolates",category:"Chocolates",emoji:"🍬",description:"Little handmade bites, lovely for gifting.",tag:"Gift idea"}
 ];
+let products = [...fallbackProducts];
+let catalogueSource = "fallback";
+const supabaseClient = (() => {
+  const cfg = window.TWINKLING_TREATS_SUPABASE;
+  if (!cfg?.url || !cfg?.publishableKey || !window.supabase?.createClient) return null;
+  return window.supabase.createClient(cfg.url, cfg.publishableKey);
+})();
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&amp;","<": "&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
 
 let bag = [];
 let selectedProductId = null;
+let activeProductFilter = "All";
 let toastTimer;
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
@@ -42,19 +53,41 @@ function renderProducts(filter="All") {
   const shown = filter === "All" ? products : products.filter(product => product.category === filter);
   $("#productGrid").innerHTML = shown.map(product => `
     <article class="product-card">
-      <button class="product-art" type="button" data-details="${product.id}" aria-label="View ${product.name} details">
-        <span>${product.emoji}</span>${product.tag ? `<small>${product.tag}</small>` : ""}
+      <button class="product-art" type="button" data-details="${escapeHTML(product.id)}" aria-label="View ${escapeHTML(product.name)} details">
+        ${product.imageUrl ? `<img src="${escapeHTML(product.imageUrl)}" alt="${escapeHTML(product.imageAlt || product.name)}" loading="lazy">` : `<span>${product.emoji || "🍰"}</span>`}
+        ${product.tag ? `<small>${escapeHTML(product.tag)}</small>` : ""}
       </button>
       <div class="product-info">
-        <h3>${product.name}</h3><p>${product.description}</p>
+        <h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.description || "")}</p>
         <div class="product-actions"><span class="price-enquiry">Price on enquiry</span>
-          <button class="small-button" type="button" data-add="${product.id}">Add to bag +</button>
+          <button class="small-button" type="button" data-add="${escapeHTML(product.id)}">Add to bag +</button>
         </div>
       </div>
     </article>`).join("");
 }
+async function loadStorefrontCatalogue() {
+  if (!supabaseClient) return;
+  try {
+    const { data, error } = await supabaseClient.from("products")
+      .select("id,name,description,featured,sort_order,categories(name),product_variants(id,label,price_paise,sort_order),product_images(storage_path,alt_text,sort_order)")
+      .eq("active", true).order("sort_order", { ascending: true }).order("name", { ascending: true });
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.length) return;
+    products = data.map((p, index) => {
+      const category = Array.isArray(p.categories) ? p.categories[0]?.name : p.categories?.name;
+      const photo = [...(p.product_images || [])].sort((a,b) => a.sort_order-b.sort_order)[0];
+      const variants = [...(p.product_variants || [])].filter(v => v && v.id).sort((a,b) => a.sort_order-b.sort_order);
+      const imageUrl = photo ? supabaseClient.storage.from("product-images").getPublicUrl(photo.storage_path).data.publicUrl : "";
+      return { id:p.id, name:p.name, category:category || "Treats", description:p.description || "", tag:p.featured ? "Featured" : "", emoji:fallbackProducts[index % fallbackProducts.length]?.emoji || "🍰", imageUrl, imageAlt:photo?.alt_text || p.name, variants };
+    });
+    catalogueSource = "supabase";
+    renderProducts(activeProductFilter);
+  } catch (error) {
+    console.error("Could not load Supabase catalogue; showing the existing catalogue.", error);
+  }
+}
 function openProductDetails(id) {
-  const product = products.find(item => item.id === Number(id));
+  const product = products.find(item => String(item.id) === String(id));
   if (!product) return;
   selectedProductId = product.id;
   $("#dialogArt").textContent = product.emoji;
@@ -64,16 +97,16 @@ function openProductDetails(id) {
   $("#productDialog").showModal();
 }
 function addToBag(id) {
-  const product = products.find(item => item.id === Number(id));
+  const product = products.find(item => String(item.id) === String(id));
   if (!product) return;
-  const existing = bag.find(item => item.id === product.id);
+  const existing = bag.find(item => String(item.id) === String(product.id));
   if (existing) existing.quantity += 1;
   else bag.push({...product, quantity:1});
   renderBag();
   showToast(`${product.name} added to your bag.`);
 }
 function updateQuantity(id, delta) {
-  const item = bag.find(product => product.id === Number(id));
+  const item = bag.find(product => String(product.id) === String(id));
   if (!item) return;
   item.quantity += delta;
   if (item.quantity <= 0) bag = bag.filter(product => product.id !== Number(id));
@@ -118,7 +151,8 @@ $("#productFilters").addEventListener("click", event => {
   const button = event.target.closest("[data-filter]");
   if (!button) return;
   $$(".filter-chip").forEach(chip => chip.classList.toggle("active", chip === button));
-  renderProducts(button.dataset.filter);
+  activeProductFilter = button.dataset.filter;
+  renderProducts(activeProductFilter);
 });
 $("#productGrid").addEventListener("click", event => {
   const addButton = event.target.closest("[data-add]");
@@ -143,7 +177,7 @@ $("#bagItems").addEventListener("click", event => {
   const removeButton = event.target.closest("[data-remove]");
   if (quantityButton) updateQuantity(quantityButton.dataset.quantity, Number(quantityButton.dataset.delta));
   if (removeButton) {
-    bag = bag.filter(item => item.id !== Number(removeButton.dataset.remove));
+    bag = bag.filter(item => String(item.id) !== String(removeButton.dataset.remove));
     renderBag();
   }
 });
@@ -198,6 +232,7 @@ $("#whatsappFloat").addEventListener("click", event => {
 
 renderProducts();
 renderBag();
+loadStorefrontCatalogue();
 
 
 // Display only approved reviews. No private spreadsheet data is exposed.
