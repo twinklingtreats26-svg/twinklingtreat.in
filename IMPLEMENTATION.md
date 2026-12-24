@@ -20,7 +20,7 @@ This branch is isolated from `main`. Changes here are not live until a separatel
 - Payment ledger and reporting screen; settlement reconciliation remains pending.
 - Guest order tracking endpoint using a hashed, expiring tracking token.
 - Administrator-reviewed quotation workflow with private PDF storage and explicit approval.
-- Storefront catalogue sync, variant selection and bag/checkout integration.
+- Storefront catalogue sync, variant selection, guest order submission and private customer order tracking page.
 
 ## Database migrations
 Apply only after checking the target Supabase project and in this order:
@@ -57,7 +57,7 @@ The guest order function now creates an unpaid order request, snapshots catalogu
 
 ## Remaining before production
 - Apply and verify the quotation migration; deploy and test the quotation and guest-order functions.
-- Build a customer-facing order tracking page around the deployed tracking function.
+- Test the customer-facing order tracking page with valid, expired and invalid tracking tokens.
 - Complete transactional checkout hardening, rate limiting/abuse controls and delivery capacity enforcement.
 - Integrate coupon validation/redemption and inventory reservation/deduction at the correct order lifecycle stage.
 - Complete CRM interaction history, customer segmentation and notifications.
