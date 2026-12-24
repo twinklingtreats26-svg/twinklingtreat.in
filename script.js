@@ -1,6 +1,6 @@
 // Twinkling Treats D2 — frontend interactions.
 // Configure the WhatsApp number and Instagram profile before publishing.
-const BUSINESS_WHATSAPP = "917709546605"; // Example: 919876543210 (country code + number, digits only)
+const BUSINESS_WHATSAPP = "918530134828"; // Example: 919876543210 (country code + number, digits only)
 const INSTAGRAM_URL = "https://www.instagram.com/twinklingtreats.official/";
 
 const products = [
