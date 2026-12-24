@@ -21,10 +21,11 @@ set search_path=''
 as $$
 declare
   v_previous public.order_status;
+  v_payment_status public.payment_status;
   v_item record;
   v_next_stock integer;
 begin
-  select order_status into v_previous
+  select order_status, payment_status into v_previous, v_payment_status
   from public.orders
   where id=p_order_id
   for update;
@@ -98,6 +99,11 @@ begin
         'Order cancellation release', p_actor
       );
     end loop;
+  end if;
+
+  -- Release a reserved coupon if an unpaid/failed order is cancelled.
+  if p_new_status='cancelled' and v_payment_status in ('pending','failed') then
+    delete from public.coupon_redemptions where order_id=p_order_id;
   end if;
 
   update public.orders
