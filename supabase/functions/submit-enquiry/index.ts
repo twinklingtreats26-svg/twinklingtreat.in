@@ -13,7 +13,7 @@ const headersFor = (origin: string) => ({
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin"
 });
-const json = (body: unknown, status: number, headers: HeadersInit) =>
+const json = (body: unknown, status: number, headers: Record<string, string>) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json" } });
 
 async function sha256(value: string): Promise<string> {
