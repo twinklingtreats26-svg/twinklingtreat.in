@@ -1,61 +1,75 @@
 # Twinkling Treats — implementation workspace
 
-This branch is isolated from `main`; it is not published until a separately approved merge/deployment.
+This branch is isolated from `main`. Changes here are not live until a separately approved merge/deployment.
+
+## Current architecture
+- Existing static HTML/CSS/vanilla JavaScript storefront and GitHub Pages hosting.
+- Supabase PostgreSQL, Auth, Storage and Edge Functions.
+- Guest checkout; no customer account is required.
+- Admin dashboard under `/admin/`, with role-based access.
+- INR amounts stored as integer paise; business timezone Asia/Kolkata.
+- Razorpay is deliberately held for the final payment activation stage.
 
 ## Development assets
-- Catalogue, roles, customers, orders, payment ledger, delivery zones, blackout dates and audit schema.
-- Admin sign-in and catalogue editor for products, categories, variants and product photographs.
-- Staff CRM screens for enquiry triage (status and internal notes) and customer directory (search, consent visibility and order counts).
-- Delivery administration for PIN-code zones, fees, activation, blackout dates, and administrator-only booking lead/deposit/advance settings.\n- Inventory tracking by product variant with low-stock thresholds, stock adjustment RPC and immutable movement history.\n- Coupon administration with percentage/fixed discounts, minimum order, maximum discount, usage limits and validity windows; checkout redemption is not yet enabled.\n- Payments and reports screen with payment ledger, date-filtered order/payment summaries, outstanding balance and admin-only Razorpay webhook event log.
-- Product image Storage bucket migration.
-- Customer enquiry CRM table and `submit-enquiry` Edge Function.
-- `admin-order-transition` Edge Function with role checks and atomic status-history/audit writes.
-- `razorpay-webhook` Edge Function with raw-body HMAC signature verification and duplicate event protection.
+- Catalogue, roles, customers, orders, payments, delivery zones, blackout dates and audit schema.
+- Admin sign-in, catalogue editor, categories, variants and product image uploads.
+- Enquiry CRM and customer directory.
+- Delivery-zone, blackout-date and booking-settings administration.
+- Inventory tracking, stock adjustment RPC and movement history.
+- Coupon administration; checkout validation/redemption remains pending.
+- Payment ledger and reporting screen; settlement reconciliation remains pending.
+- Guest order tracking endpoint using a hashed, expiring tracking token.
+- Administrator-reviewed quotation workflow with private PDF storage and explicit approval.
+- Storefront catalogue sync, variant selection and bag/checkout integration.
 
 ## Database migrations
-Apply in order after inspecting the target project:
+Apply only after checking the target Supabase project and in this order:
 1. `202612230001_catalogue_foundation.sql`
 2. `202612230002_orders_delivery.sql`
 3. `202612230003_product_image_storage.sql`
 4. `202612230004_secure_workflows_and_enquiries.sql`
-5. `202612230005_checkout_support.sql`\n6. `202612230006_inventory_and_coupons.sql`
+5. `202612230005_checkout_support.sql`
+6. `202612230006_inventory_and_coupons.sql`
+7. `202612240001_quotation_workflow.sql`
 
-Migration 004 revokes direct authenticated order updates and removes public access to the full order_settings row. Do not apply blindly if schema differs. No migration was run by this repository change.
+Migration 004 revokes direct authenticated order updates and removes public access to the full `order_settings` row. Guest order creation is server-side only. Do not apply migrations blindly if the project schema differs.
 
-## Edge Functions and secrets
-Deploy `admin-order-transition`, `submit-enquiry`, and `razorpay-webhook`.
-Configure secrets only in Supabase Edge Function secrets: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_WEBHOOK_SECRET`.
-Never place service-role or Razorpay secrets in frontend code, GitHub or chat. Configure Razorpay webhook URL to the deployed `razorpay-webhook` function and subscribe to `payment.captured`.
+## Edge Functions
+- Deployed and confirmed by the project owner: `admin-order-transition`, `submit-enquiry`, `track-guest-order`.
+- Development code present but not yet deployed: `create-guest-order`, `submit-order-request`, `approve-quotation`.
+- `razorpay-webhook` remains held for the final payment stage.
 
-## Not yet production-complete
-- Guest checkout and Razorpay order creation are not implemented; do not enable paid checkout yet.
-- Public storefront still uses its existing static catalogue and WhatsApp enquiry bag; database catalogue sync and checkout UI integration remain.
-- CRM screens are an initial read/triage layer; customer segmentation, interaction timeline, exports and assignment workflow remain.
-- Delivery-zone and booking settings UI is now present; it still requires end-to-end permission and validation testing. Inventory and coupon administration screens and a read-only payments/reporting screen are now present. Coupon validation/redemption in checkout, automatic stock deduction/reservation, settlement reconciliation against Razorpay/bank statements, failure/refund webhook processing, notifications and final accessibility/regression tests remain.
-- Razorpay webhook needs sandbox verification, failure/refund events and reconciliation testing.
-- Admin order status UI calls the secure Edge Function; deploy it and apply migration 004 before using status changes.
-- Test migrations/functions in a disposable environment before production.
+The guest order function now creates an unpaid order request, snapshots catalogue prices, validates delivery zone/date and item variants, and returns an expiring private tracking token. It does not create a Razorpay order or collect payment. Deploy it only after pulling the latest development branch and reviewing the project configuration.
 
-## Current business assumptions
-INR (integer paise), Asia/Kolkata, guest checkout, custom cake deposit default 50%, 24-hour minimum lead, 60-day advance booking. Confirm all business rules before checkout.
+## Storefront checkout behaviour
+- Catalogue data and active product variants are loaded from Supabase, with the original static catalogue as a fallback.
+- Customers can add priced variants to a bag, enter delivery details, check PIN-code availability and blackout dates, then submit an order request.
+- The server recalculates all prices from the database; client totals are display-only.
+- Orders are created with payment status pending. The bakery must review availability and confirm the order and payment separately.
+- Items without an active priced variant are directed to the quotation/enquiry path rather than being silently priced.
+- No Razorpay checkout is active. No payment is taken by this flow.
 
+## Quotation approval
+- Requests from `order.html` are stored in `order_requests`; the customer is not shown an unapproved price.
+- Staff prepare a draft in `admin/quotations.html`, generate a PDF and submit it for approval.
+- Only `super_admin` or `admin` can approve. Approval is recorded by the secure Edge Function and database RPC.
+- After approval, the admin screen opens WhatsApp with the approved summary and a time-limited PDF link. A staff member must review and press Send; nothing is sent automatically.
 
-## Additional checkout foundation (development only)
-Migration 005 adds tracking-token expiry and checkout indexes. Edge Functions:
-- `create-guest-order`: validates guest details, active PIN zone, blackout dates, active variant IDs and database prices; creates price snapshots, a random tracking token hash and a Razorpay order.
-- `track-guest-order`: returns limited order information when the unguessable tracking token is supplied.
+## Remaining before production
+- Apply and verify the quotation migration; deploy and test the quotation and guest-order functions.
+- Build a customer-facing order tracking page around the deployed tracking function.
+- Complete transactional checkout hardening, rate limiting/abuse controls and delivery capacity enforcement.
+- Integrate coupon validation/redemption and inventory reservation/deduction at the correct order lifecycle stage.
+- Complete CRM interaction history, customer segmentation and notifications.
+- Finalize Razorpay order creation, payment verification, webhook idempotency/retries, failure/refund handling and settlement reconciliation.
+- Run end-to-end tests for storefront, quotations, admin permissions, delivery, inventory, coupons, tracking, payments and mobile accessibility.
+- Merge to `main` and publish only after explicit approval.
 
-The checkout date validation uses Asia/Kolkata calendar dates. The current function is still a development baseline: it needs transaction/rollback handling for partial failures, rate limiting/abuse controls, robust phone normalization, delivery capacity enforcement, custom-cake deposit/balance flow, and full Razorpay checkout callback verification. Do not expose the endpoint on the live site yet.
+## Security rules
+- Frontend may contain only the Supabase project URL and publishable key.
+- Never put the service-role key, Razorpay secret or webhook secret in frontend files, GitHub commits or chat.
+- Guest order creation and tracking use server-side service credentials; all customer-provided prices and totals are ignored.
+- Keep private quotation PDFs in the private Storage bucket and issue short-lived signed URLs only after approval.
 
-## Integration status
-The existing homepage script remains the original static/WhatsApp storefront. It has not yet been connected to the new catalogue or guest checkout APIs. The admin dashboard has product/category management and order list/status function call. Separate Enquiries and Customers screens provide initial staff CRM workflows. The Delivery screen manages PIN zones, blackout dates and booking settings; payment settlement reconciliation remains. Inventory, coupon administration and read-only payment reporting are now scaffolded; coupon checkout enforcement and automatic stock deduction are pending. The webhook handles captured payments only; failure, refund, dispute and reconciliation flows remain.
-
-
-## Administrator-approved quotation workflow (development branch)
-- Customer requests submitted through `order.html` are stored in `order_requests`; the form does not calculate or send a customer price.
-- Staff prepare a draft quotation in `admin/quotations.html`, set item price, customisation, delivery, discount, tax, advance percentage and validity, then generate a PDF.
-- The PDF is uploaded to the private `quotation-pdfs` Storage bucket. Only `super_admin` or `admin` can approve; approval is performed by `approve-quotation` and the `admin_approve_quotation` database RPC atomically records approval and audit history.
-- After approval, the admin screen opens WhatsApp addressed to the customer with the approved quotation summary and a seven-day signed PDF link. A staff member must review and press Send in WhatsApp; nothing is sent automatically.
-- Apply `202612240001_quotation_workflow.sql` after migrations 001-006. Deploy `submit-order-request` and `approve-quotation`. The first has `verify_jwt = false`; the second requires a valid admin session.
-- No customer-facing quotation is sent before explicit admin approval. The customer request is not an order confirmation, and no payment is collected by this workflow.
-- The current quotation editor supports one requested product line plus separate customisation, delivery, discount and tax adjustments. Multi-item baskets, customer accept/decline portal, automated expiry, email delivery, rate limiting and final end-to-end testing remain future enhancements.
+## Business defaults to confirm
+Custom-cake deposit: 50%; minimum lead time: 24 hours; maximum advance booking: 60 days. Confirm these settings and all delivery rules before go-live.
