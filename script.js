@@ -106,6 +106,7 @@ function openProductDetails(id) {
   const variants = product.variants || [];
   selector.innerHTML = variants.length ? variants.map(v => `<option value="${escapeHTML(v.id)}">${escapeHTML(v.label)} · ${formatPrice(v.price_paise)}</option>`).join("") : '<option value="">Price and size on enquiry</option>';
   $("#dialogPrice").textContent = variants.length ? formatPrice(variants[0].price_paise) : "Price on enquiry";
+  $("#dialogAdd").textContent = variants.length ? "Add to bag ＋" : "Enquire on WhatsApp ↗";
   selector.onchange = () => { const v=variants.find(x=>String(x.id)===selector.value); $("#dialogPrice").textContent=v?formatPrice(v.price_paise):"Price on enquiry"; };
   $("#productDialog").showModal();
 }
@@ -187,7 +188,14 @@ $("#productDialog").addEventListener("click", event => {
   if (event.target === $("#productDialog")) $("#productDialog").close();
 });
 $("#dialogAdd").addEventListener("click", () => {
-  if (selectedProductId !== null) addToBag(selectedProductId, $("#dialogVariant").value);
+  if (selectedProductId !== null) {
+    const variantId = $("#dialogVariant").value;
+    if (variantId) addToBag(selectedProductId, variantId);
+    else {
+      const product = products.find(item => String(item.id) === String(selectedProductId));
+      if (product) sendWhatsApp("Hello Twinkling Treats! I would like to enquire about " + product.name + ". Please share available sizes and pricing.");
+    }
+  }
   $("#productDialog").close();
 });
 
