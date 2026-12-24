@@ -13,7 +13,7 @@ This branch is isolated from `main`. Changes here are not live until a separatel
 ## Development assets
 - Catalogue, roles, customers, orders, payments, delivery zones, blackout dates and audit schema.
 - Admin sign-in, catalogue editor, categories, variants and product image uploads.
-- Enquiry CRM, customer directory with internal segmentation tags, and append-only customer interaction timeline with an upcoming/overdue follow-up queue.
+- Enquiry CRM with explicit enquiry-to-customer linking, customer directory with internal segmentation tags, and append-only customer interaction timeline with an upcoming/overdue follow-up queue.
 - Delivery-zone, blackout-date and booking-settings administration.
 - Inventory tracking, stock adjustment RPC, movement history and order-confirmation stock reservation/cancellation release.
 - Coupon administration and atomic server-side checkout validation/redemption with total-use and per-customer limits.
@@ -35,6 +35,7 @@ Apply only after checking the target Supabase project and in this order:
 9. `202612240003_coupon_checkout_redemption.sql`
 10. `202612240004_webhook_retry_safety.sql`
 11. `202612240005_customer_activity_crm.sql`
+12. `202612240006_enquiry_customer_link.sql`
 
 Migration 004 revokes direct authenticated order updates and removes public access to the full `order_settings` row. Guest order creation is server-side only. Do not apply migrations blindly if the project schema differs.
 
