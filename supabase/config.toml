@@ -14,3 +14,9 @@ verify_jwt = false
 
 [functions.track-guest-order]
 verify_jwt = false
+
+[functions.submit-order-request]
+verify_jwt = false
+
+[functions.approve-quotation]
+verify_jwt = true
