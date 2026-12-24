@@ -285,7 +285,7 @@ $("#checkoutForm").addEventListener("submit", async event => {
           "<p><strong>Delivery fee:</strong> " + formatPrice(result.delivery_fee_paise) + "</p>" +
           "<p><strong>Final estimated total:</strong> " + formatPrice(result.total_paise) + "</p>" +
           "<p>The bakery will review availability and contact you to confirm the order and payment. No payment has been taken.</p>" +
-          (trackingToken ? "<p><strong>Private tracking code:</strong><br><code>" + escapeHTML(trackingToken) + "</code></p><p>Please keep this code safe. It is needed to look up your order.</p>" : "");
+          (trackingToken ? "<p><strong>Private tracking code:</strong><br><code>" + escapeHTML(trackingToken) + "</code></p><p>Please keep this code safe. It is needed to look up your order.</p><p><a href=\"track-order.html\">Open order tracking</a> and enter this code.</p>" : "");
         status.textContent = "Order request submitted successfully.";
         bag = [];
         renderBag();
