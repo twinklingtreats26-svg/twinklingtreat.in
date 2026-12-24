@@ -13,7 +13,7 @@ This branch is isolated from `main`. Changes here are not live until a separatel
 ## Development assets
 - Catalogue, roles, customers, orders, payments, delivery zones, blackout dates and audit schema.
 - Admin sign-in, catalogue editor, categories, variants and product image uploads.
-- Enquiry CRM, customer directory, and append-only customer interaction timeline with follow-up dates.
+- Enquiry CRM, customer directory with internal segmentation tags, and append-only customer interaction timeline with an upcoming/overdue follow-up queue.
 - Delivery-zone, blackout-date and booking-settings administration.
 - Inventory tracking, stock adjustment RPC, movement history and order-confirmation stock reservation/cancellation release.
 - Coupon administration and atomic server-side checkout validation/redemption with total-use and per-customer limits.
@@ -64,7 +64,7 @@ The guest order function now creates an unpaid order request, snapshots catalogu
 - Test the customer-facing order tracking page with valid, expired and invalid tracking tokens.
 - Complete transactional checkout hardening, rate limiting/abuse controls and delivery capacity enforcement.
 - Apply and test migration 008 (inventory reservation) and migration 009 (coupon redemption) before enabling these workflows.
-- Extend CRM with enquiry-to-customer matching, customer segmentation/tag management and notifications.
+- Implement safe enquiry-to-customer matching, notification delivery and consent-aware communication preferences; validate the CRM journey with test records.
 - Finalize Razorpay order creation, payment verification, webhook idempotency/retries, failure/refund handling and settlement reconciliation.
 - Run end-to-end tests for storefront, quotations, admin permissions, delivery, inventory, coupons, tracking, payments and mobile accessibility.
 - Merge to `main` and publish only after explicit approval.
