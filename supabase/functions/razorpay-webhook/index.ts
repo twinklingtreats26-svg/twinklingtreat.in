@@ -15,7 +15,7 @@ function fromHex(value: string): Uint8Array | null {
   return new Uint8Array(value.match(/.{2}/g)!.map(byte => parseInt(byte, 16)));
 }
 
-async function verifySignature(secret: string, rawBody: string, signature: string) {
+async function verifySignature(secret: string, rawBody: Uint8Array, signature: string) {
   const supplied = fromHex(signature);
   if (!supplied) return false;
   const key = await crypto.subtle.importKey(
@@ -29,7 +29,7 @@ async function verifySignature(secret: string, rawBody: string, signature: strin
     "HMAC",
     key,
     supplied,
-    new TextEncoder().encode(rawBody)
+    rawBody
   );
 }
 
@@ -69,11 +69,12 @@ Deno.serve(async req => {
   let db: any = null;
   let eventId = "";
   try {
-    const rawBody = await req.text();
+    const rawBytes = new Uint8Array(await req.arrayBuffer());
+    const rawBody = new TextDecoder().decode(rawBytes);
     const signature = req.headers.get("x-razorpay-signature") || "";
     const secret = Deno.env.get("RAZORPAY_WEBHOOK_SECRET");
     if (!secret) throw new Error("Webhook secret is not configured.");
-    if (!await verifySignature(secret, rawBody, signature)) {
+    if (!await verifySignature(secret, rawBytes, signature)) {
       return json({ error: "Invalid webhook signature." }, 401);
     }
 
