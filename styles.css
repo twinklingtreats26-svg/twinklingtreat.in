@@ -21,3 +21,6 @@
 
 /* Supabase catalogue photographs */
 .product-art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}.product-art{overflow:hidden}
+
+/* Guest checkout dialog */
+.checkout-dialog{width:min(92vw,620px);max-height:88vh;overflow:auto;border:0;border-radius:22px;padding:28px;background:#fffaf7;color:#493b3d;box-shadow:0 24px 80px #38252b44}.checkout-dialog::backdrop{background:#24191dcc;backdrop-filter:blur(3px)}.checkout-content{display:grid;gap:14px}.checkout-content h2{margin:0}.checkout-content>p{line-height:1.6}.checkout-dialog .dialog-close{position:sticky;top:0;float:right;z-index:2}.checkout-dialog .custom-form{display:grid;gap:12px}.checkout-dialog label{display:grid;gap:6px;font-size:.9rem}.checkout-dialog input,.checkout-dialog textarea{width:100%;box-sizing:border-box;border:1px solid #decfd0;border-radius:10px;padding:12px;background:#fff;color:#493b3d;font:inherit}.checkout-dialog #checkoutValidation{font-size:.9rem;color:#8b5362}.checkout-dialog #checkoutReview{padding:16px;border-radius:14px;background:#f8eeeb;line-height:1.55}.checkout-dialog #checkoutReview[hidden]{display:none}
