@@ -146,6 +146,13 @@ function closeBag() {
 function formValues(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
+async function saveCustomerEnquiry(payload) {
+  if (!supabaseClient) throw new Error("Enquiry service is not configured.");
+  const { data, error } = await supabaseClient.functions.invoke("submit-enquiry", { body: payload });
+  if (error) throw error;
+  if (!data?.ok) throw new Error(data?.error || "Unable to save enquiry.");
+  return data;
+}
 
 $("#productFilters").addEventListener("click", event => {
   const button = event.target.closest("[data-filter]");
@@ -187,16 +194,45 @@ $("#checkoutButton").addEventListener("click", () => {
   sendWhatsApp(`Hello Twinkling Treats! I'd like to enquire about an order:\n\n${lines}\n\nPlease share the pricing and availability. Thank you!`);
 });
 
-$("#customCakeForm").addEventListener("submit", event => {
+$("#customCakeForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const data = formValues(event.currentTarget);
-  const message = `Hello Twinkling Treats! I'd like to enquire about a custom cake.\n\nName: ${data.name}\nOccasion: ${data.occasion}\nFlavour: ${data.flavour || "Help me choose"}\nWeight: ${data.weight || "Not decided"}\nPreferred date: ${data.date || "To discuss"}\nDesign / details: ${data.details || "To discuss"}\n\nPlease contact me to confirm availability and pricing.`;
-  sendWhatsApp(message);
+  const form = event.currentTarget;
+  const data = formValues(form);
+  const details = `Flavour: ${data.flavour || "Help me choose"}; Weight: ${data.weight || "Not decided"}; Design: ${data.details || "To discuss"}`;
+  const message = `Hello Twinkling Treats! I'd like to enquire about a custom cake.\n\nName: ${data.name}\nPhone: ${data.phone}\nOccasion: ${data.occasion}\n${details}\nPreferred date: ${data.date || "To discuss"}\n\nPlease contact me to confirm availability and pricing.`;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await saveCustomerEnquiry({name:data.name,phone:data.phone,email:data.email||null,enquiry_type:"custom_cake",occasion:data.occasion,preferred_date:data.date||null,details,consent_to_contact:true});
+    showToast("Your cake enquiry has been received. We'll be in touch!");
+    form.reset();
+  } catch (error) {
+    console.error("Custom cake enquiry could not be saved:", error);
+    showToast("We couldn't save your enquiry online. Opening WhatsApp instead.");
+    sendWhatsApp(message);
+  } finally {
+    button.disabled = false;
+  }
 });
-$("#contactForm").addEventListener("submit", event => {
+$("#contactForm").addEventListener("submit", async event => {
   event.preventDefault();
-  const data = formValues(event.currentTarget);
-  sendWhatsApp(`Hello Twinkling Treats! Website enquiry:\n\nName: ${data.name}\nContact: ${data.contact}\nTopic: ${data.topic}\nMessage: ${data.message}`);
+  const form = event.currentTarget;
+  const data = formValues(form);
+  const isEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(data.contact.trim());
+  const payload = {name:data.name,phone:isEmail ? "0000000000" : data.contact.trim(),email:isEmail ? data.contact.trim() : null,enquiry_type:"general",details:`Topic: ${data.topic}\n${data.message}`,consent_to_contact:true};
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    await saveCustomerEnquiry(payload);
+    showToast("Thank you! Your enquiry has been received.");
+    form.reset();
+  } catch (error) {
+    console.error("Website enquiry could not be saved:", error);
+    showToast("We couldn't save your enquiry online. Opening WhatsApp instead.");
+    sendWhatsApp(`Hello Twinkling Treats! Website enquiry:\n\nName: ${data.name}\nContact: ${data.contact}\nTopic: ${data.topic}\nMessage: ${data.message}`);
+  } finally {
+    button.disabled = false;
+  }
 });
 $("#careerButton").addEventListener("click", () => sendWhatsApp("Hello Twinkling Treats! I am interested in career or collaboration opportunities. Please share more details."));
 
