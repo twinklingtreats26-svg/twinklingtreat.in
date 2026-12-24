@@ -108,4 +108,35 @@ with check (bucket_id='quotation-pdfs' and public.has_role(array['super_admin','
 create policy "quotation_pdf_staff_delete" on storage.objects for delete to authenticated
 using (bucket_id='quotation-pdfs' and public.has_role(array['super_admin','admin']::public.app_role[]));
 
+-- Atomic approval: only an authenticated administrator verified by the Edge Function may invoke this service-role RPC.
+create or replace function public.admin_approve_quotation(p_quotation_id uuid,p_actor uuid)
+returns void language plpgsql security definer set search_path=''
+as $
+declare v_request_id uuid; v_status public.quotation_status; v_pdf text; v_total integer; v_valid date;
+begin
+  if p_actor is null or not exists(
+    select 1 from public.user_roles ur where ur.user_id=p_actor
+      and ur.role in ('super_admin'::public.app_role,'admin'::public.app_role)
+  ) then raise exception 'Only an administrator can approve quotations'; end if;
+  select request_id,status,pdf_path,total_paise,valid_until
+    into v_request_id,v_status,v_pdf,v_total,v_valid
+    from public.quotations where id=p_quotation_id for update;
+  if not found then raise exception 'Quotation not found'; end if;
+  if v_status<>'draft' then raise exception 'Only draft quotations can be approved'; end if;
+  if v_pdf is null or right(v_pdf,4)<>'.pdf' then raise exception 'Generate and upload the PDF before approval'; end if;
+  if v_total<=0 then raise exception 'Quotation total must be greater than zero'; end if;
+  if v_valid < (now() at time zone 'Asia/Kolkata')::date then raise exception 'Quotation validity date has passed'; end if;
+  if not exists(select 1 from public.quotation_items qi where qi.quotation_id=p_quotation_id) then
+    raise exception 'Add at least one quotation item';
+  end if;
+  update public.quotations set status='approved',approved_by=p_actor,approved_at=now(),updated_at=now()
+    where id=p_quotation_id;
+  update public.order_requests set status='approved',updated_at=now() where id=v_request_id;
+  insert into public.admin_activity_logs(admin_id,action,entity_type,entity_id,metadata)
+    values(p_actor,'quotation.approved','quotation',p_quotation_id::text,jsonb_build_object('total_paise',v_total));
+end;
+$;
+revoke all on function public.admin_approve_quotation(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.admin_approve_quotation(uuid,uuid) to service_role;
+
 commit;
