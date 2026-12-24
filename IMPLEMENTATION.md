@@ -66,7 +66,7 @@ The guest order function now creates an unpaid order request, snapshots catalogu
 - Apply and verify the quotation migration; deploy and test the quotation and guest-order functions.
 - Test the customer-facing order tracking page with valid, expired and invalid tracking tokens.
 - Apply and verify migration `202612240008_daily_order_capacity.sql`; test simultaneous checkouts against a one-order daily cap and verify cancellation releases the slot. The checkout Edge Function must be redeployed with the reservation RPC call.
-- Apply and test migration 008 (inventory reservation) and migration 009 (coupon redemption) before enabling these workflows.
+- Apply and test `202612240002_inventory_order_reservations.sql` (stock reservation/release) and `202612240003_coupon_checkout_redemption.sql` (coupon validation/redemption) before enabling those workflows.
 - Public enquiry endpoint now includes origin allowlisting, strict input validation, a 12 KB payload limit and a server-side hashed-IP rate limit (5 submissions/hour). Guest checkout and order-request intake also have origin allowlists, payload limits and a shared hashed-IP rate limiter (3 submissions/hour each). Admin order transitions use an origin allowlist and sanitized errors. Apply migration `202612240007_enquiry_rate_limiting.sql` and redeploy the updated functions before relying on these controls; outbound notification provider and consent-aware delivery remain pending.
 - Finalize Razorpay order creation, payment verification, webhook idempotency/retries, failure/refund handling and settlement reconciliation.
 - Run end-to-end tests for storefront, quotations, admin permissions, delivery, inventory, coupons, tracking, payments and mobile accessibility.
