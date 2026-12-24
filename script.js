@@ -203,7 +203,7 @@ $("#bagItems").addEventListener("click", event => {
     renderBag();
   }
 });
-$("#checkoutButton").addEventListener("click", () => { if (!bag.length) return; closeBag(); $("#checkoutReview").hidden=true; $("#checkoutValidation").textContent=""; $("#checkoutDialog").showModal(); });
+$("#checkoutButton").addEventListener("click", () => { if (!bag.length) return; closeBag(); $("#checkoutForm").hidden=false; $("#checkoutForm").reset(); $("#checkoutReview").hidden=true; $("#checkoutReview").innerHTML=""; $("#checkoutValidation").textContent=""; $("#checkoutDialog").showModal(); });
 $("#closeCheckout").addEventListener("click", () => $("#checkoutDialog").close());
 $("#checkoutDialog").addEventListener("click", event => { if (event.target === $("#checkoutDialog")) $("#checkoutDialog").close(); });
 const checkoutDate=$("#checkoutForm").elements.delivery_date;
