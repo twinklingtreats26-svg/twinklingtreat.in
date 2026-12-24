@@ -34,7 +34,11 @@ Deno.serve(async req => {
       || (req.headers.get("x-real-ip") || "").trim();
     if (!rawIp) return json({ error: "Unable to validate request source. Please try again later." }, 503, cors);
 
-    const body = await req.json();
+    const contentLength = Number(req.headers.get("content-length") || "0");
+    if (contentLength > 12000) return json({ error: "Enquiry is too large." }, 413, cors);
+    let body: Record<string, unknown>;
+    try { body = await req.json(); } catch { return json({ error: "Please submit a valid enquiry form." }, 400, cors); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Please submit a valid enquiry form." }, 400, cors);
     const name = String(body.name || "").trim();
     const phone = String(body.phone || "").trim();
     const details = String(body.details || "").trim();
