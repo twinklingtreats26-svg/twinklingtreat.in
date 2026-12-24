@@ -36,7 +36,7 @@ Apply only after checking the target Supabase project and in this order:
 10. `202612240004_webhook_retry_safety.sql`
 11. `202612240005_customer_activity_crm.sql`
 12. `202612240006_enquiry_customer_link.sql`
-13. `202612240007_enquiry_rate_limiting.sql`
+13. `202612240007_enquiry_rate_limiting.sql` (shared rate-limit RPC for public forms)
 
 Migration 004 revokes direct authenticated order updates and removes public access to the full `order_settings` row. Guest order creation is server-side only. Do not apply migrations blindly if the project schema differs.
 
@@ -66,7 +66,7 @@ The guest order function now creates an unpaid order request, snapshots catalogu
 - Test the customer-facing order tracking page with valid, expired and invalid tracking tokens.
 - Complete transactional checkout hardening and delivery capacity enforcement. Enquiry abuse controls are implemented in migration `202612240007_enquiry_rate_limiting.sql` and the updated `submit-enquiry` function, but still require deployment and verification.
 - Apply and test migration 008 (inventory reservation) and migration 009 (coupon redemption) before enabling these workflows.
-- Public enquiry endpoint now includes origin allowlisting, strict input validation, a 12 KB payload limit and a server-side hashed-IP rate limit (5 submissions/hour). Apply migration `202612240007_enquiry_rate_limiting.sql` and redeploy the function before relying on these controls; outbound notification provider and consent-aware delivery remain pending.
+- Public enquiry endpoint now includes origin allowlisting, strict input validation, a 12 KB payload limit and a server-side hashed-IP rate limit (5 submissions/hour). Guest checkout and order-request intake also have origin allowlists, payload limits and a shared hashed-IP rate limiter (3 submissions/hour each). Admin order transitions use an origin allowlist and sanitized errors. Apply migration `202612240007_enquiry_rate_limiting.sql` and redeploy the updated functions before relying on these controls; outbound notification provider and consent-aware delivery remain pending.
 - Finalize Razorpay order creation, payment verification, webhook idempotency/retries, failure/refund handling and settlement reconciliation.
 - Run end-to-end tests for storefront, quotations, admin permissions, delivery, inventory, coupons, tracking, payments and mobile accessibility.
 - Merge to `main` and publish only after explicit approval.
