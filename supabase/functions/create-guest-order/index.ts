@@ -3,26 +3,34 @@
 // separate and will be enabled only after the final payment configuration.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
+const allowedOrigins = new Set(["https://twinklingtreat26-svg.github.io","http://localhost:5500","http://127.0.0.1:5500"]);
+const corsFor = (origin: string) => ({
+  "Access-Control-Allow-Origin": origin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS"
-};
-const json = (body: unknown, status = 200) =>
-  Response.json(body, { status, headers: cors });
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin"
+});
 const sha256 = async (value: string) => {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2, "0")).join("");
 };
 
 Deno.serve(async req => {
+  const origin = req.headers.get("origin") || "";
+  if (!allowedOrigins.has(origin)) return new Response("Origin not allowed", { status: 403 });
+  const cors = corsFor(origin);
+  const json = (body: unknown, status = 200) => Response.json(body, { status, headers: cors });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   let createdOrderId: string | null = null;
   let couponFailure = false;
   try {
-    const body = await req.json();
+    const contentLength = Number(req.headers.get("content-length") || "0");
+    if (contentLength > 16000) return json({ error: "Order request is too large." }, 413);
+    let body: Record<string, unknown>;
+    try { body = await req.json(); } catch { return json({ error: "Please submit a valid order form." }, 400); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Please submit a valid order form." }, 400);
     const name = String(body.name || "").trim();
     const phone = String(body.phone || "").trim();
     const email = String(body.email || "").trim();
@@ -54,6 +62,14 @@ Deno.serve(async req => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) throw new Error("Order service is not configured.");
     const db = createClient(supabaseUrl, serviceKey);
+    const rawIp = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim()
+      || (req.headers.get("x-real-ip") || "").trim();
+    if (!rawIp) return json({ error: "Unable to validate request source. Please try again later." }, 503);
+    const limit = await db.rpc("consume_enquiry_rate_limit", {
+      p_fingerprint_hash: await sha256("guest-order:" + rawIp), p_limit: 3, p_window_seconds: 3600
+    });
+    if (limit.error) throw new Error("Unable to validate this order request.");
+    if (limit.data !== true) return json({ error: "Too many order requests from this connection. Please try again later." }, 429);
 
     const [{ data: zone, error: zoneError }, { data: settings, error: settingsError }] =
       await Promise.all([
