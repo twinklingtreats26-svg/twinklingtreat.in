@@ -256,6 +256,7 @@ $("#checkoutForm").addEventListener("submit", async event => {
         const { data: result, error } = await supabaseClient.functions.invoke("create-guest-order", {
           body: {
             ...checkoutDraft,
+            coupon_code: checkoutDraft.coupon_code || null,
             items: bag.map(item => ({ variant_id: item.variantId, quantity: item.quantity }))
           }
         });
@@ -267,7 +268,10 @@ $("#checkoutForm").addEventListener("submit", async event => {
         $("#checkoutReview").innerHTML =
           "<h3>Thank you — your request is received!</h3>" +
           "<p><strong>Order reference:</strong> " + escapeHTML(orderNumber) + "</p>" +
-          "<p><strong>Estimated total:</strong> " + formatPrice(result.total_paise) + "</p>" +
+          "<p><strong>Subtotal:</strong> " + formatPrice(result.subtotal_paise) + "</p>" +
+          (Number(result.discount_paise) > 0 ? "<p><strong>Coupon discount:</strong> −" + formatPrice(result.discount_paise) + "</p>" : "") +
+          "<p><strong>Delivery fee:</strong> " + formatPrice(result.delivery_fee_paise) + "</p>" +
+          "<p><strong>Final estimated total:</strong> " + formatPrice(result.total_paise) + "</p>" +
           "<p>The bakery will review availability and contact you to confirm the order and payment. No payment has been taken.</p>" +
           (trackingToken ? "<p><strong>Private tracking code:</strong><br><code>" + escapeHTML(trackingToken) + "</code></p><p>Please keep this code safe. It is needed to look up your order.</p>" : "");
         status.textContent = "Order request submitted successfully.";
