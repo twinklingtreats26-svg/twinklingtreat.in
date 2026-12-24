@@ -16,12 +16,12 @@ Deno.serve(async req=>{
   if(roleError||!roles?.some(r=>["super_admin","admin"].includes(r.role)))throw new Error("Only an administrator can approve quotations.");
   const body=await req.json(),id=String(body.quotation_id||"");
   if(!/^[0-9a-f-]{36}$/i.test(id))throw new Error("Invalid quotation.");
-  const {error:approvalError}=await admin.rpc("admin_approve_quotation",{p_quotation_id:id,p_actor:user.id});
-  if(approvalError)throw approvalError;
   const {data:q,error:qe}=await admin.from("quotations").select("id,request_id,pdf_path,quotation_number,total_paise,advance_paise,valid_until,customer_message").eq("id",id).single();
-  if(qe||!q)throw new Error("Quotation was approved, but its details could not be loaded.");
+  if(qe||!q)throw new Error("Quotation not found.");
   const {data:signed,error:signError}=await admin.storage.from("quotation-pdfs").createSignedUrl(q.pdf_path,60*60*24*7);
   if(signError)throw signError;
+  const {error:approvalError}=await admin.rpc("admin_approve_quotation",{p_quotation_id:id,p_actor:user.id});
+  if(approvalError)throw approvalError;
   const {data:customer,error:customerError}=await admin.from("order_requests").select("customer_name,customer_phone,customer_email,request_number").eq("id",q.request_id).single();
   if(customerError)throw customerError;
   return Response.json({ok:true,customer,quotation:q,pdf_url:signed.signedUrl},{headers});
