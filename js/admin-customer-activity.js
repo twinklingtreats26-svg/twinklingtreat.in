@@ -29,6 +29,16 @@ async function loadActivity(){
  $("activity-body").innerHTML=(r.data||[]).map(x=>'<tr><td>'+safe(new Date(x.created_at).toLocaleString("en-IN"))+'</td><td>'+safe(x.interaction_type.replaceAll("_"," "))+'</td><td class="details-cell">'+safe(x.summary)+'</td><td>'+safe(x.outcome||"—")+'</td><td>'+safe(x.follow_up_at?new Date(x.follow_up_at).toLocaleString("en-IN"):"—")+'</td></tr>').join("")||'<tr><td colspan="5">No activity recorded yet.</td></tr>';
  msg((r.data||[]).length+" activity entries loaded.");
 }
+
+async function loadFollowups(){
+ const body=$("followups-body");if(!body)return;
+ const now=new Date().toISOString();
+ const r=await db.from("customer_interactions").select("id,interaction_type,outcome,follow_up_at,customers(full_name,phone_e164)")
+  .not("follow_up_at","is",null).order("follow_up_at",{ascending:true}).limit(100);
+ if(r.error){body.innerHTML='<tr><td colspan="4">Could not load reminders.</td></tr>';return;}
+ const list=(r.data||[]).filter(x=>x.follow_up_at);
+ body.innerHTML=list.map(x=>'<tr><td>'+safe(new Date(x.follow_up_at).toLocaleString("en-IN"))+(x.follow_up_at<now?' · overdue':'')+'</td><td>'+safe(x.customers?.full_name||"Customer")+'<br>'+safe(x.customers?.phone_e164||"")+'</td><td>'+safe(x.interaction_type.replaceAll("_"," "))+'</td><td>'+safe(x.outcome||"Follow up")+'</td></tr>').join("")||'<tr><td colspan="4">No follow-ups scheduled.</td></tr>';
+}
 async function load(){
  const u=await authorize();if(!u)return;
  msg("Loading customers…");
@@ -36,7 +46,7 @@ async function load(){
  if(r.error){msg("Could not load customers: "+r.error.message);return;}
  customers=r.data||[];
  $("customer-select").innerHTML='<option value="">Choose a customer</option>'+customers.map(c=>'<option value="'+safe(c.id)+'">'+safe(c.full_name)+' · '+safe(c.phone_e164)+'</option>').join("");
- msg(customers.length+" customers available.");
+ msg(customers.length+" customers available.");await loadFollowups();
 }
 $("customer-select").addEventListener("change",()=>loadActivity().catch(e=>msg(e.message)));
 $("interaction-form").addEventListener("submit",async e=>{
