@@ -1,5 +1,11 @@
 // Public customer order-request intake. Does not calculate or promise a price.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+async function sha256(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
 const allowedOrigins = new Set([
   "https://twinklingtreats26-svg.github.io",
   "http://127.0.0.1:5500",
