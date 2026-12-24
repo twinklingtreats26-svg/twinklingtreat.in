@@ -114,7 +114,7 @@ Deno.serve(async req => {
         .or("processing_started_at.is.null,processing_started_at.lt." + staleBefore)
         .select("id").maybeSingle();
       if (claimError) throw claimError;
-      if (!claimed) return json({ ok: true, duplicate: true, processing: true });
+      if (!claimed) return json({ error: "This event is already being processed; please retry shortly." }, 503);
     }
 
     const entity = event.payload?.payment?.entity;
@@ -168,9 +168,10 @@ Deno.serve(async req => {
 
     return json({ ok: true });
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
     if (db && eventId) {
       await db.from("payment_webhook_events").update({
-        processing_error: String(error?.message || "Webhook processing failed").slice(0, 2000),
+        processing_error: errorMessage.slice(0, 2000),
         processing_started_at: null
       }).eq("provider_event_id", eventId).is("processed_at", null);
     }
