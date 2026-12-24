@@ -25,6 +25,7 @@ Deno.serve(async req => {
 
   let createdOrderId: string | null = null;
   let couponFailure = false;
+  let capacityFailure = false;
   try {
     const contentLength = Number(req.headers.get("content-length") || "0");
     if (contentLength > 16000) return json({ error: "Order request is too large." }, 413);
@@ -204,6 +205,15 @@ Deno.serve(async req => {
     if (orderError || !order) throw new Error("Unable to create the order. Please try again.");
     createdOrderId = order.id;
 
+    const { data: capacityReserved, error: capacityError } = await db.rpc("reserve_order_date_capacity", {
+      p_order_id: order.id
+    });
+    if (capacityError) throw new Error("Unable to reserve the selected delivery date.");
+    if (capacityReserved !== true) {
+      capacityFailure = true;
+      throw new Error("The selected delivery date is fully booked.");
+    }
+
     const { error: itemsError } = await db.from("order_items")
       .insert(itemSnapshots.map(item => ({ ...item, order_id: order.id })));
     if (itemsError) throw new Error("Unable to save the order items.");
@@ -249,6 +259,6 @@ Deno.serve(async req => {
       await db.from("orders").delete().eq("id", createdOrderId);
     }
     console.error("create-guest-order failed:", error);
-    return json({ error: couponFailure ? "That coupon could not be applied. Please check the code, validity and usage limits." : "We couldn't complete your order request. Please try again or contact the bakery." }, couponFailure ? 400 : 500);
+    return json({ error: capacityFailure ? "Sorry, this delivery date has reached its order limit. Please choose another date." : couponFailure ? "That coupon could not be applied. Please check the code, validity and usage limits." : "We couldn't complete your order request. Please try again or contact the bakery." }, capacityFailure ? 409 : couponFailure ? 400 : 500);
   }
 });
