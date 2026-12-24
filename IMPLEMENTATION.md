@@ -16,7 +16,7 @@ This branch is isolated from `main`. Changes here are not live until a separatel
 - Enquiry CRM and customer directory.
 - Delivery-zone, blackout-date and booking-settings administration.
 - Inventory tracking, stock adjustment RPC, movement history and order-confirmation stock reservation/cancellation release.
-- Coupon administration; checkout validation/redemption remains pending.
+- Coupon administration and atomic server-side checkout validation/redemption with total-use and per-customer limits.
 - Payment ledger and reporting screen; settlement reconciliation remains pending.
 - Guest order tracking endpoint using a hashed, expiring tracking token.
 - Administrator-reviewed quotation workflow with private PDF storage and explicit approval.
@@ -32,6 +32,7 @@ Apply only after checking the target Supabase project and in this order:
 6. `202612230006_inventory_and_coupons.sql`
 7. `202612240001_quotation_workflow.sql`
 8. `202612240002_inventory_order_reservations.sql`
+9. `202612240003_coupon_checkout_redemption.sql`
 
 Migration 004 revokes direct authenticated order updates and removes public access to the full `order_settings` row. Guest order creation is server-side only. Do not apply migrations blindly if the project schema differs.
 
@@ -60,7 +61,7 @@ The guest order function now creates an unpaid order request, snapshots catalogu
 - Apply and verify the quotation migration; deploy and test the quotation and guest-order functions.
 - Test the customer-facing order tracking page with valid, expired and invalid tracking tokens.
 - Complete transactional checkout hardening, rate limiting/abuse controls and delivery capacity enforcement.
-- Integrate coupon validation/redemption. Inventory reservation is implemented in migration 008 and must be applied and tested.
+- Apply and test migration 008 (inventory reservation) and migration 009 (coupon redemption) before enabling these workflows.
 - Complete CRM interaction history, customer segmentation and notifications.
 - Finalize Razorpay order creation, payment verification, webhook idempotency/retries, failure/refund handling and settlement reconciliation.
 - Run end-to-end tests for storefront, quotations, admin permissions, delivery, inventory, coupons, tracking, payments and mobile accessibility.
