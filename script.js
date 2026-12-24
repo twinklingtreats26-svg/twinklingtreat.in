@@ -260,7 +260,11 @@ $("#checkoutForm").addEventListener("submit", async event => {
             items: bag.map(item => ({ variant_id: item.variantId, quantity: item.quantity }))
           }
         });
-        if (error) throw error;
+        if (error) {
+          let message = error.message || "Unable to submit your order request.";
+          try { const responseBody = await error.context?.json(); if (responseBody?.error) message = responseBody.error; } catch (_) {}
+          throw new Error(message);
+        }
         if (!result?.ok) throw new Error(result?.error || "Unable to submit your order request.");
         const orderNumber = String(result.order_number);
         const trackingToken = String(result.tracking_token || "");
