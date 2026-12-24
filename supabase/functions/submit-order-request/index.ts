@@ -16,7 +16,8 @@ Deno.serve(async req => {
     const name=String(b.name||"").trim(),phone=String(b.phone||"").trim(),category=String(b.type||"").trim();
     const date=String(b.date||"");
     if(name.length<2||name.length>120||phone.length<8||phone.length>20||category.length<2||category.length>100)throw new Error("Please check your name, phone and order category.");
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+"T00:00:00Z")))throw new Error("Please choose a valid requested date.");
+    const parsedDate=new Date(date+"T00:00:00Z"),todayIndia=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||Number.isNaN(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date||date<todayIndia)throw new Error("Please choose a valid date that is today or later.");
     const qty=Number(b.quantity||1);if(!Number.isInteger(qty)||qty<1||qty>100)throw new Error("Quantity must be between 1 and 100.");
     const method=String(b.method||"");if(!["Delivery","Pickup (subject to confirmation)"].includes(method))throw new Error("Please select delivery or pickup.");
     const pin=String(b.pin||"").trim();if(pin&& !/^[1-9][0-9]{5}$/.test(pin))throw new Error("Please enter a valid 6-digit PIN code.");
