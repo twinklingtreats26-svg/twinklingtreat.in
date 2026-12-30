@@ -3,7 +3,7 @@
 // separate and will be enabled only after the final payment configuration.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const allowedOrigins = new Set(["https://twinklingtreat26-svg.github.io","http://localhost:5500","http://127.0.0.1:5500"]);
+const allowedOrigins = new Set(["https://twinklingtreats26-svg.github.io","https://twinklingtreat26-svg.github.io","http://localhost:5500","http://127.0.0.1:5500"]);
 const corsFor = (origin: string) => ({
   "Access-Control-Allow-Origin": origin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
