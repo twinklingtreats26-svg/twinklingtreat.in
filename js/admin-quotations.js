@@ -68,7 +68,8 @@ async function approveAndSend(){let popup=null;try{if(!canApprove)throw new Erro
 $("requests-body").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)openRequest(b.dataset.open).catch(x=>msg(x.message));});
 $("request-filter").addEventListener("change",renderRequests);$("refresh-button").addEventListener("click",()=>load().catch(e=>msg(e.message)));$("logout-button").addEventListener("click",async()=>{await db.auth.signOut();location.replace("login.html");});
 $("save-draft-button").addEventListener("click",async()=>{try{msg("Saving draft…");await saveDraft();msg("Draft saved. It has not been approved or sent.");await load();await openRequest(selected.id);}catch(e){msg("Draft could not be saved: "+e.message);}});
-$("quote-recipe").addEventListener("change",async()=>{try{await applyRecipeCost($("quote-recipe").value);}catch(e){msg("Recipe pricing failed: "+e.message);$("quote-recipe").value="";$("quote-unit-price").readOnly=false;}});\n$("approve-send-button").addEventListener("click",approveAndSend);$("download-pdf-button").addEventListener("click",generateAndDownloadPdf);
+$("quote-recipe").addEventListener("change",async()=>{try{await applyRecipeCost($("quote-recipe").value);}catch(e){msg("Recipe pricing failed: "+e.message);$("quote-recipe").value="";$("quote-unit-price").readOnly=false;}});
+$("approve-send-button").addEventListener("click",approveAndSend);$("download-pdf-button").addEventListener("click",generateAndDownloadPdf);
 ["quote-quantity","quote-unit-price","quote-custom","quote-delivery","quote-discount","quote-tax","quote-advance-percent"].forEach(id=>$(id).addEventListener("input",()=>{try{totals();}catch(e){$("quote-total").textContent=e.message;}}));
 load().catch(e=>msg("Dashboard error: "+e.message));
 })();
