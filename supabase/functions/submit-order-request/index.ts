@@ -43,7 +43,7 @@ Deno.serve(async req => {
       || landmark.length > 160 || address.length > 1000 || note.length > 2000) {
       throw new Error("Please check your name, phone and order details.");
     }
-    if (email && (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+    if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
       throw new Error("Please enter a valid email address.");
     }
     const parsedDate=new Date(date+"T00:00:00Z"),todayIndia=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata"}).format(new Date());
