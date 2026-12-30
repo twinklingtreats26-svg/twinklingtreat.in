@@ -1,7 +1,7 @@
 // Supabase Edge Function: admin-order-transition
 // Required secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const allowedOrigins=new Set(["https://twinklingtreat26-svg.github.io","http://localhost:5500","http://127.0.0.1:5500"]);
+const allowedOrigins=new Set(["https://twinklingtreats26-svg.github.io","https://twinklingtreat26-svg.github.io","http://localhost:5500","http://127.0.0.1:5500"]);
 const corsFor=(origin:string)=>({"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"});
 Deno.serve(async req=>{
  const origin=req.headers.get("origin")||"";
