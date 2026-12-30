@@ -169,7 +169,7 @@ returns jsonb language plpgsql stable security definer set search_path=''
 as $$
 declare v_recipe public.recipes%rowtype; v_settings public.pricing_settings%rowtype;
   v_ingredients jsonb; v_ingredient_cost numeric(14,2); v_base numeric(14,2);
-  v_overhead numeric(14,2); v_wastage numeric(14,2); v_total numeric(14,2); v_price numeric(14,2);
+  v_overhead numeric(14,2); v_wastage numeric(14,2); v_total numeric(14,2); v_price numeric(14,2); v_unit_cost numeric(14,2);
 begin
   if not public.has_role(array['super_admin','admin','order_manager']::public.app_role[]) then raise exception 'Not authorized'; end if;
   select * into v_recipe from public.recipes where id=p_recipe_id and active;
