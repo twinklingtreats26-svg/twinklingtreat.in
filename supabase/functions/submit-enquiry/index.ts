@@ -3,6 +3,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
+  "https://twinklingtreats26-svg.github.io",
   "https://twinklingtreat26-svg.github.io",
   "http://localhost:5500",
   "http://127.0.0.1:5500"
