@@ -64,7 +64,7 @@ on conflict do nothing;
 -- Approval is enforced in the database as well as the interface.
 create or replace function public.guard_quick_price_quote()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $$
 begin
  if tg_op='UPDATE' and old.status='approved' then
    raise exception 'Approved quick prices are immutable; create a new price snapshot instead';
@@ -78,7 +78,7 @@ begin
  end if;
  return new;
 end;
-$;
+$$;
 drop trigger if exists quick_price_quote_guard on public.quick_price_quotes;
 create trigger quick_price_quote_guard before insert or update on public.quick_price_quotes
 for each row execute function public.guard_quick_price_quote();
