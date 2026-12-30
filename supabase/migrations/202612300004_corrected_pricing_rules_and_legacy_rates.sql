@@ -32,7 +32,7 @@ insert into public.ingredient_rate_history(
  ingredient_id,purchase_pack_label,pack_quantity_base,pack_price_paise,effective_date,source,approved,notes
 )
 select i.id,'Legacy workbook: 1 kg reference',1000,
- round(i.current_unit_cost_paise*1000)::integer,date '2026-12-30','import',true,
+ round(i.current_unit_cost_paise*1000)::integer,date '2026-12-30','import',false,
  'Imported from Cake_Pricing_Smart.xlsx; confirm against a current supplier invoice.'
 from public.ingredients i
 where i.category='Legacy calculator import'
