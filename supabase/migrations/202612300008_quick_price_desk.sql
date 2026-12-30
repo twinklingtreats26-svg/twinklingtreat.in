@@ -60,4 +60,28 @@ values
  ('Extra cream filling','Additional cream filling',0,60),
  ('Premium packaging','Upgraded gift packaging',0,70)
 on conflict do nothing;
+
+-- Approval is enforced in the database as well as the interface.
+create or replace function public.guard_quick_price_quote()
+returns trigger language plpgsql security definer set search_path=''
+as $
+begin
+ if tg_op='UPDATE' and old.status='approved' then
+   raise exception 'Approved quick prices are immutable; create a new price snapshot instead';
+ end if;
+ if new.status='approved' then
+   if not public.has_role(array['super_admin','admin']::public.app_role[]) then
+     raise exception 'Only an administrator can approve a quick price';
+   end if;
+   new.approved_by:=auth.uid();
+   new.approved_at:=coalesce(new.approved_at,now());
+ end if;
+ return new;
+end;
+$;
+drop trigger if exists quick_price_quote_guard on public.quick_price_quotes;
+create trigger quick_price_quote_guard before insert or update on public.quick_price_quotes
+for each row execute function public.guard_quick_price_quote();
+revoke all on function public.guard_quick_price_quote() from public,anon,authenticated;
+
 commit;
