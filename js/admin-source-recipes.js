@@ -35,39 +35,57 @@ async function openRecipe(id){
  $("recipe-detail").hidden=false;$("recipe-detail").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
-function downloadRecipePdf(){
+async function downloadRecipePdf(){
  if(!activeRecipe){say("Open a recipe first.");return;}
- const w=window.open("","_blank");
- if(!w){say("Please allow pop-ups for this site to create the recipe PDF.");return;}
+ if(!window.jspdf?.jsPDF){say("PDF generator is still loading. Please refresh and try again.");return;}
  const {recipe:r,ingredients,steps,variations}=activeRecipe;
- const logo=new URL("../assets/TT-Logo.webp",location.href).href;
- const safe=esc;
- const ingredientRows=ingredients.map(x=>"<tr><td>"+safe(x.ingredient_text)+"</td><td>"+safe(x.quantity_text)+"</td></tr>").join("");
- const method=steps.map(x=>"<li>"+safe(x.method_text)+"</li>").join("");
- const variationList=variations.map(x=>"<li>"+safe(x.variation_text)+"</li>").join("");
- w.document.open();
- w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(r.source_recipe_id)}_${safe(r.recipe_name)}</title><style>
- @page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#2f2529;font-size:11pt;line-height:1.45;margin:0}
- .brand{text-align:center;border-bottom:2px solid #741b3b;padding-bottom:12px;margin-bottom:18px}.brand img{max-width:210px;max-height:85px;object-fit:contain}
- h1{font-size:21pt;color:#741b3b;margin:0 0 12px}h2{font-size:15pt;color:#8c5367;margin:18px 0 7px}
- .meta{font-size:10pt;margin:0 0 3px}.meta strong{color:#33252a}
- table{width:100%;border-collapse:collapse;margin-top:8px;font-size:10pt}th{background:#741b3b;color:#fff;text-align:left}th,td{padding:7px 9px;border:1px solid #d8cdd0}tbody tr:nth-child(even){background:#faf5f6}
- ol,ul{padding-left:23px}li{margin:0 0 7px;break-inside:avoid}.notes{margin-top:12px;font-size:10pt}
- .footer{margin-top:25px;border-top:1px solid #ddd;padding-top:8px;text-align:center;color:#806b72;font-size:8pt}
- @media screen{body{max-width:820px;margin:24px auto;padding:24px}.toolbar{position:sticky;top:0;text-align:right;background:#fff;padding:8px}.toolbar button{background:#741b3b;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:11pt;cursor:pointer}}
- </style></head><body><div class="toolbar"><button onclick="window.print()">Download / Save as PDF</button></div>
- <header class="brand"><img src="${logo}" alt="Twinkling Treats logo"></header>
- <h1>${safe(r.source_recipe_id)} — ${safe(r.recipe_name)}</h1>
- <p class="meta"><strong>Category:</strong> ${safe(r.category||"—")} &nbsp;&nbsp; <strong>Yield:</strong> ${safe(r.yield_text||"Not specified")}</p>
- <p class="meta"><strong>Temperature:</strong> ${safe(r.temperature_text||"—")} &nbsp;&nbsp; <strong>Baking/Setting Time:</strong> ${safe(r.baking_time_text||"—")}</p>
- <p class="meta"><strong>Pan/Mould:</strong> ${safe(r.pan_mould_text||"—")}</p>
- ${r.source_notes?'<p class="notes"><strong>Source notes:</strong> '+safe(r.source_notes)+'</p>':""}
- <h2>Ingredients</h2><table><thead><tr><th>Ingredient</th><th>Quantity</th></tr></thead><tbody>${ingredientRows||'<tr><td colspan="2">No ingredient rows imported.</td></tr>'}</tbody></table>
- <h2>Method</h2><ol>${method||"<li>No method steps imported.</li>"}</ol>
- ${variationList?'<h2>Variations</h2><ul>'+variationList+'</ul>':""}
- <div class="footer">Twinkling Treats · Premium Home Bakery</div>
- <script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>`);
- w.document.close();
+ say("Preparing recipe PDF…");
+ try{
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const pageW=210,margin=16,usable=pageW-margin*2;
+  const burgundy=[116,27,59],ink=[47,37,41],muted=[110,91,99];
+  let y=18;
+  const addPageIfNeeded=(needed=8)=>{if(y+needed>280){pdf.addPage();y=18;}};
+  const text=(value,x,yy,width,size=10,style="normal",color=ink)=>{
+   pdf.setFont("helvetica",style);pdf.setFontSize(size);pdf.setTextColor(...color);
+   const lines=pdf.splitTextToSize(String(value??"—"),width);
+   pdf.text(lines,x,yy);return lines.length*size*0.42;
+  };
+  try{
+   const img=new Image();img.crossOrigin="anonymous";img.src=new URL("../assets/TT-Logo.webp",location.href).href;
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+   const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   canvas.getContext("2d").drawImage(img,0,0);
+   const data=canvas.toDataURL("image/png"),w=Math.min(42,usable),h=w/(img.naturalWidth/img.naturalHeight);
+   pdf.addImage(data,"PNG",(pageW-w)/2,y,w,Math.min(h,27));y+=Math.min(h,27)+9;
+  }catch(_){text("TWINKLING TREATS",margin,y,usable,18,"bold",burgundy);y+=13;}
+  pdf.setDrawColor(...burgundy);pdf.setLineWidth(0.8);pdf.line(margin,y,pageW-margin,y);y+=10;
+  y+=text(r.source_recipe_id+" — "+r.recipe_name,margin,y,usable,19,"bold",burgundy)+5;
+  [["Category",r.category||"—"],["Yield",r.yield_text||"Not specified"],["Temperature",r.temperature_text||"—"],["Baking / Setting Time",r.baking_time_text||"—"],["Pan / Mould",r.pan_mould_text||"—"]].forEach(([a,b])=>{addPageIfNeeded(7);y+=text(a+": "+b,margin,y,usable,9)+2;});
+  if(r.source_notes){y+=3;addPageIfNeeded(12);y+=text("Source notes: "+r.source_notes,margin,y,usable,9,"italic",muted)+3;}
+  const section=h=>{addPageIfNeeded(16);y+=5;text(h,margin,y,usable,13,"bold",burgundy);y+=7;};
+  section("Ingredients");
+  const col1=usable*0.68,col2=usable-col1;
+  const drawRow=(a,b,header=false)=>{
+   pdf.setFont("helvetica",header?"bold":"normal");pdf.setFontSize(9);
+   const l1=pdf.splitTextToSize(String(a??""),col1-5),l2=pdf.splitTextToSize(String(b??""),col2-5);
+   const lines=Math.max(l1.length,l2.length,1),rh=Math.max(8,lines*4.5+3);addPageIfNeeded(rh+1);
+   if(header){pdf.setFillColor(...burgundy);pdf.setTextColor(255,255,255);}else{pdf.setFillColor(255,255,255);pdf.setTextColor(...ink);}
+   pdf.rect(margin,y,usable,rh,"F");pdf.setDrawColor(216,205,208);pdf.rect(margin,y,usable,rh);pdf.line(margin+col1,y,margin+col1,y+rh);
+   pdf.text(l1,margin+2.5,y+5);pdf.text(l2,margin+col1+2.5,y+5);y+=rh;
+  };
+  drawRow("Ingredient","Quantity",true);
+  (ingredients.length?ingredients:[{ingredient_text:"No ingredient rows imported.",quantity_text:""}]).forEach(x=>drawRow(x.ingredient_text,x.quantity_text));
+  section("Method");
+  if(!steps.length){addPageIfNeeded(8);text("No method steps imported.",margin,y,usable,10);y+=7;}
+  steps.forEach((s,i)=>{const lines=pdf.splitTextToSize(String(s.method_text??""),usable-10),h=lines.length*4.7+3;addPageIfNeeded(h+2);pdf.setFont("helvetica","bold");pdf.setFontSize(9);pdf.setTextColor(...burgundy);pdf.text(String(i+1)+".",margin,y);pdf.setFont("helvetica","normal");pdf.setTextColor(...ink);pdf.text(lines,margin+8,y);y+=h+3;});
+  if(variations.length){section("Variations / Add-ons");variations.forEach(v=>{const lines=pdf.splitTextToSize("• "+String(v.variation_text??""),usable-4);addPageIfNeeded(lines.length*4.7+3);pdf.setFont("helvetica","normal");pdf.setFontSize(9);pdf.setTextColor(...ink);pdf.text(lines,margin+2,y);y+=lines.length*4.7+3;});}
+  const pages=pdf.getNumberOfPages();
+  for(let p=1;p<=pages;p++){pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(8);pdf.setTextColor(...muted);pdf.text("Twinkling Treats · Premium Home Bakery",pageW/2,287,{align:"center"});pdf.text(p+" / "+pages,pageW-margin,287,{align:"right"});}
+  const slug=String(r.recipe_name||"recipe").normalize("NFKD").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"");
+  pdf.save(String(r.source_recipe_id||"Recipe")+"_"+slug+".pdf");say("Recipe PDF downloaded successfully.");
+ }catch(error){console.error(error);say("Could not generate PDF: "+(error.message||"Please try again."));}
 }
 
 async function load(){
