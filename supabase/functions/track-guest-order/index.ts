@@ -1,6 +1,6 @@
 // Public guest order tracking. The token is high entropy and only its hash is stored.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const allowedOrigins = new Set(["https://twinklingtreat26-svg.github.io","http://localhost:5500","http://127.0.0.1:5500"]);
+const allowedOrigins = new Set(["https://twinklingtreats26-svg.github.io","https://twinklingtreat26-svg.github.io","http://localhost:5500","http://127.0.0.1:5500"]);
 const sha256 = async (value: string) => {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2, "0")).join("");
