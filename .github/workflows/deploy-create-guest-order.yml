@@ -1,0 +1,33 @@
+name: Deploy create-guest-order Edge Function
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/create-guest-order/**"
+      - "supabase/config.toml"
+      - ".github/workflows/deploy-create-guest-order.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Deploy create-guest-order
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "Missing GitHub Actions secret: SUPABASE_ACCESS_TOKEN"
+            exit 1
+          fi
+          supabase functions deploy create-guest-order --project-ref nbpkaognxmrvxkgobngn
