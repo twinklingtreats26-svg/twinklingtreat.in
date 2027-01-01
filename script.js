@@ -52,32 +52,44 @@ function sendWhatsApp(message) {
 }
 function renderProducts(filter="All") {
   const shown = filter === "All" ? products : products.filter(product => product.category === filter);
-  $("#productGrid").innerHTML = shown.map(product => `
+  $("#productGrid").innerHTML = shown.map(product => {
+    const variants = (product.variants || []).filter(v => v && v.id);
+    const firstVariant = variants[0] || null;
+    const priceLabel = firstVariant ? formatPrice(firstVariant.price_paise) : "Price on enquiry";
+    const sizeControl = variants.length ? `
+      <label class="card-size-label" for="product-size-${escapeHTML(product.id)}">Choose size</label>
+      <select class="card-size-select" id="product-size-${escapeHTML(product.id)}" data-variant-select aria-label="Choose size for ${escapeHTML(product.name)}">
+        ${variants.map(v => `<option value="${escapeHTML(v.id)}">${escapeHTML(v.label)} · ${formatPrice(v.price_paise)}</option>`).join("")}
+      </select>
+      <p class="card-selected-price" data-selected-price>${priceLabel}</p>
+      <button class="small-button card-add-button" type="button" data-add="${escapeHTML(product.id)}">Add to Bag ＋</button>` : `
+      <p class="card-selected-price">Price on enquiry</p>
+      <button class="small-button card-enquire-button" type="button" data-enquire="${escapeHTML(product.id)}">Enquire on WhatsApp ↗</button>`;
+    return `
     <article class="product-card">
-      <button class="product-art" type="button" data-details="${escapeHTML(product.id)}" aria-label="View ${escapeHTML(product.name)} details">
+      <div class="product-art" aria-label="${escapeHTML(product.name)}">
         ${product.imageUrl ? `<img src="${escapeHTML(product.imageUrl)}" alt="${escapeHTML(product.imageAlt || product.name)}" loading="lazy">` : `<span>${product.emoji || "🍰"}</span>`}
         ${product.tag ? `<small>${escapeHTML(product.tag)}</small>` : ""}
-      </button>
+      </div>
       <div class="product-info">
         <h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.description || "")}</p>
-        <div class="product-actions"><span class="price-enquiry">${product.variants?.length ? "From " + formatPrice(Math.min(...product.variants.map(v => v.price_paise))) : "Price on enquiry"}</span>
-          <button class="small-button" type="button" data-details="${escapeHTML(product.id)}">Choose size +</button>
-        </div>
+        <div class="product-card-purchase">${sizeControl}</div>
       </div>
-    </article>`).join("");
+    </article>`;
+  }).join("");
 }
 async function loadStorefrontCatalogue() {
   if (!supabaseClient) return;
   try {
     const { data, error } = await supabaseClient.from("products")
-      .select("id,name,description,featured,sort_order,categories(name),product_variants(id,label,price_paise,sort_order),product_images(storage_path,alt_text,sort_order)")
+      .select("id,name,description,featured,sort_order,categories(name),product_variants(id,label,price_paise,active,sort_order),product_images(storage_path,alt_text,sort_order)")
       .eq("active", true).order("sort_order", { ascending: true }).order("name", { ascending: true });
     if (error) throw error;
     if (!Array.isArray(data) || !data.length) return;
     products = data.map((p, index) => {
       const category = Array.isArray(p.categories) ? p.categories[0]?.name : p.categories?.name;
       const photo = [...(p.product_images || [])].sort((a,b) => a.sort_order-b.sort_order)[0];
-      const variants = [...(p.product_variants || [])].filter(v => v && v.id).sort((a,b) => a.sort_order-b.sort_order);
+      const variants = [...(p.product_variants || [])].filter(v => v && v.id && v.active !== false).sort((a,b) => a.sort_order-b.sort_order);
       const imageUrl = photo ? supabaseClient.storage.from("product-images").getPublicUrl(photo.storage_path).data.publicUrl : "";
       return { id:p.id, name:p.name, category:category || "Treats", description:p.description || "", tag:p.featured ? "Featured" : "", emoji:fallbackProducts[index % fallbackProducts.length]?.emoji || "🍰", imageUrl, imageAlt:photo?.alt_text || p.name, variants };
     });
@@ -92,24 +104,6 @@ async function loadStorefrontCatalogue() {
   }
 }
 function formatPrice(paise) { return new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",maximumFractionDigits:0}).format((Number(paise)||0)/100); }
-function openProductDetails(id) {
-  const product = products.find(item => String(item.id) === String(id));
-  if (!product) return;
-  selectedProductId = product.id;
-  const art = $("#dialogArt");
-  if (product.imageUrl) art.innerHTML = `<img src="${escapeHTML(product.imageUrl)}" alt="${escapeHTML(product.imageAlt || product.name)}">`;
-  else art.textContent = product.emoji || "🍰";
-  $("#dialogCategory").textContent = product.category;
-  $("#dialogName").textContent = product.name;
-  $("#dialogDescription").textContent = product.description;
-  const selector = $("#dialogVariant");
-  const variants = product.variants || [];
-  selector.innerHTML = variants.length ? variants.map(v => `<option value="${escapeHTML(v.id)}">${escapeHTML(v.label)} · ${formatPrice(v.price_paise)}</option>`).join("") : '<option value="">Price and size on enquiry</option>';
-  $("#dialogPrice").textContent = variants.length ? formatPrice(variants[0].price_paise) : "Price on enquiry";
-  $("#dialogAdd").textContent = variants.length ? "Add to bag ＋" : "Enquire on WhatsApp ↗";
-  selector.onchange = () => { const v=variants.find(x=>String(x.id)===selector.value); $("#dialogPrice").textContent=v?formatPrice(v.price_paise):"Price on enquiry"; };
-  $("#productDialog").showModal();
-}
 function addToBag(id, variantId = null) {
   const product = products.find(item => String(item.id) === String(id));
   if (!product) return;
@@ -177,26 +171,27 @@ $("#productFilters").addEventListener("click", event => {
   activeProductFilter = button.dataset.filter;
   renderProducts(activeProductFilter);
 });
+$("#productGrid").addEventListener("change", event => {
+  const selector = event.target.closest("[data-variant-select]");
+  if (!selector) return;
+  const card = selector.closest(".product-card");
+  const productId = card?.querySelector("[data-add]")?.dataset.add;
+  const product = products.find(item => String(item.id) === String(productId));
+  const variant = product?.variants?.find(item => String(item.id) === String(selector.value));
+  const price = card?.querySelector("[data-selected-price]");
+  if (price && variant) price.textContent = formatPrice(variant.price_paise);
+});
 $("#productGrid").addEventListener("click", event => {
   const addButton = event.target.closest("[data-add]");
-  const detailButton = event.target.closest("[data-details]");
-  if (addButton) addToBag(addButton.dataset.add);
-  if (detailButton) openProductDetails(detailButton.dataset.details);
-});
-$("#closeProductDialog").addEventListener("click", () => $("#productDialog").close());
-$("#productDialog").addEventListener("click", event => {
-  if (event.target === $("#productDialog")) $("#productDialog").close();
-});
-$("#dialogAdd").addEventListener("click", () => {
-  if (selectedProductId !== null) {
-    const variantId = $("#dialogVariant").value;
-    if (variantId) addToBag(selectedProductId, variantId);
-    else {
-      const product = products.find(item => String(item.id) === String(selectedProductId));
-      if (product) sendWhatsApp("Hello Twinkling Treats! I would like to enquire about " + product.name + ". Please share available sizes and pricing.");
-    }
+  const enquireButton = event.target.closest("[data-enquire]");
+  if (addButton) {
+    const selector = addButton.closest(".product-card")?.querySelector("[data-variant-select]");
+    if (selector?.value) addToBag(addButton.dataset.add, selector.value);
   }
-  $("#productDialog").close();
+  if (enquireButton) {
+    const product = products.find(item => String(item.id) === String(enquireButton.dataset.enquire));
+    if (product) sendWhatsApp("Hello Twinkling Treats! I would like to enquire about " + product.name + ". Please share available sizes and pricing.");
+  }
 });
 
 $("#openBag").addEventListener("click", openBag);
